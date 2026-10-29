@@ -10,12 +10,18 @@ internal sealed class MainForm : Form
     private readonly CanvasControl canvas;
     private readonly ToolStripButton puntoButton;
     private readonly ToolStripButton lineaButton;
+    private readonly ToolStripButton rettangoloButton;
+    private readonly ToolStripButton quadratoButton;
+    private readonly ToolStripButton triangoloButton;
     private readonly ToolStripButton selezioneButton;
     private readonly ToolStripButton spostaButton;
     private readonly ToolStripButton eliminaButton;
     private readonly ToolStripStatusLabel statoLabel;
     private readonly PointTool strumentoPunto;
     private readonly LineTool strumentoLinea;
+    private readonly RectangleTool strumentoRettangolo;
+    private readonly SquareTool strumentoQuadrato;
+    private readonly TriangleTool strumentoTriangolo;
     private readonly SelectionTool strumentoSelezione;
 
     public MainForm()
@@ -29,6 +35,9 @@ internal sealed class MainForm : Form
         var contesto = new DrawingToolContext(CreaGeneratoreId(), documento.Entita[0].Layer);
         strumentoPunto = new PointTool(contesto);
         strumentoLinea = new LineTool(contesto);
+        strumentoRettangolo = new RectangleTool(contesto);
+        strumentoQuadrato = new SquareTool(contesto);
+        strumentoTriangolo = new TriangleTool(contesto);
 
         statoLabel = new ToolStripStatusLabel("Pronto.");
         canvas = new CanvasControl(documento);
@@ -47,12 +56,18 @@ internal sealed class MainForm : Form
         };
         puntoButton = new ToolStripButton("Punto") { CheckOnClick = false };
         lineaButton = new ToolStripButton("Linea") { CheckOnClick = false };
+        rettangoloButton = new ToolStripButton("Rettangolo") { CheckOnClick = false };
+        quadratoButton = new ToolStripButton("Quadrato") { CheckOnClick = false };
+        triangoloButton = new ToolStripButton("Triangolo") { CheckOnClick = false };
 
         selezioneButton.Click += (_, _) => AttivaStrumentoSelezione();
         spostaButton.Click += (_, _) => AttivaStrumentoSposta();
         eliminaButton.Click += (_, _) => EliminaEntitaSelezionata();
         puntoButton.Click += (_, _) => AttivaStrumentoPunto();
         lineaButton.Click += (_, _) => AttivaStrumentoLinea();
+        rettangoloButton.Click += (_, _) => AttivaStrumentoRettangolo();
+        quadratoButton.Click += (_, _) => AttivaStrumentoQuadrato();
+        triangoloButton.Click += (_, _) => AttivaStrumentoTriangolo();
 
         var barraStrumenti = new ToolStrip
         {
@@ -66,7 +81,10 @@ internal sealed class MainForm : Form
             eliminaButton,
             new ToolStripSeparator(),
             puntoButton,
-            lineaButton
+            lineaButton,
+            rettangoloButton,
+            quadratoButton,
+            triangoloButton
         });
 
         var barraStato = new StatusStrip { Dock = DockStyle.Bottom };
@@ -215,6 +233,9 @@ internal sealed class MainForm : Form
         spostaButton.Checked = false;
         puntoButton.Checked = true;
         lineaButton.Checked = false;
+        rettangoloButton.Checked = false;
+        quadratoButton.Checked = false;
+        triangoloButton.Checked = false;
     }
 
     private void AttivaStrumentoLinea()
@@ -224,6 +245,46 @@ internal sealed class MainForm : Form
         spostaButton.Checked = false;
         puntoButton.Checked = false;
         lineaButton.Checked = true;
+        rettangoloButton.Checked = false;
+        quadratoButton.Checked = false;
+        triangoloButton.Checked = false;
+    }
+
+    private void AttivaStrumentoRettangolo()
+    {
+        canvas.UsaStrumento(strumentoRettangolo);
+        selezioneButton.Checked = false;
+        spostaButton.Checked = false;
+        puntoButton.Checked = false;
+        lineaButton.Checked = false;
+        rettangoloButton.Checked = true;
+        quadratoButton.Checked = false;
+        triangoloButton.Checked = false;
+        quadratoButton.Checked = false;
+    }
+
+    private void AttivaStrumentoQuadrato()
+    {
+        canvas.UsaStrumento(strumentoQuadrato);
+        selezioneButton.Checked = false;
+        spostaButton.Checked = false;
+        puntoButton.Checked = false;
+        lineaButton.Checked = false;
+        rettangoloButton.Checked = false;
+        quadratoButton.Checked = true;
+        triangoloButton.Checked = false;
+    }
+
+    private void AttivaStrumentoTriangolo()
+    {
+        canvas.UsaStrumento(strumentoTriangolo);
+        selezioneButton.Checked = false;
+        spostaButton.Checked = false;
+        puntoButton.Checked = false;
+        lineaButton.Checked = false;
+        rettangoloButton.Checked = false;
+        quadratoButton.Checked = false;
+        triangoloButton.Checked = true;
     }
 
     private void AttivaStrumentoSelezione()
@@ -233,6 +294,9 @@ internal sealed class MainForm : Form
         spostaButton.Checked = false;
         puntoButton.Checked = false;
         lineaButton.Checked = false;
+        rettangoloButton.Checked = false;
+        quadratoButton.Checked = false;
+        triangoloButton.Checked = false;
     }
 
     private void AttivaStrumentoSposta()
@@ -247,5 +311,8 @@ internal sealed class MainForm : Form
         spostaButton.Checked = true;
         puntoButton.Checked = false;
         lineaButton.Checked = false;
+        rettangoloButton.Checked = false;
+        quadratoButton.Checked = false;
+        triangoloButton.Checked = false;
     }
 }
