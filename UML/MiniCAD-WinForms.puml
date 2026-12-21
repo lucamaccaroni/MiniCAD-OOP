@@ -1,0 +1,224 @@
+@startuml MiniCAD-WinForms
+
+title MiniCAD OOP - WinForms e strumenti
+
+left to right direction
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam classFontSize 14
+skinparam classAttributeFontSize 12
+skinparam nodesep 22
+skinparam ranksep 26
+scale max 1100*760
+
+package "Interfaccia" {
+    class MainForm <<Form>> {
+        - documento : DocumentoCAD
+        - canvas : CanvasControl
+        - strumentoPunto : PointTool
+        - strumentoLinea : LineTool
+        - strumentoSelezione : SelectionTool
+        # ProcessCmdKey(msg : Message {inout}, keyData : Keys) : bool
+        - AttivaStrumentoPunto() : void
+        - AttivaStrumentoLinea() : void
+        - AttivaStrumentoSelezione() : void
+        - AttivaStrumentoSposta() : void
+        - EliminaEntitaSelezionata() : void
+    }
+
+    class CanvasControl <<Control>> {
+        - documento : DocumentoCAD
+        - strumentoAttivo : IDrawingTool
+        - entitaSelezionata : EntitaGeometrica
+        + HaSelezione : bool {readOnly}
+        + EntitaSelezionata : EntitaGeometrica {readOnly}
+        + UsaStrumento(strumento : IDrawingTool) : void
+        + AnnullaOperazione() : void
+        + EliminaEntitaSelezionata() : bool
+        + WorldToScreen(x : double, y : double) : PointF
+        + ScreenToWorld(posizione : Point) : CoordinateMondo
+        - ApplicaSpostamento(entita : EntitaGeometrica, deltaX : double, deltaY : double) : void
+    }
+}
+
+package "Contratti degli strumenti" {
+    interface IDrawingTool {
+        + StatusChanged : Action~string~
+        + OnMouseDown(posizione : PosizionePuntatore) : void
+        + OnMouseMove(posizione : PosizionePuntatore) : void
+        + DrawPreview(graphics : Graphics, worldToScreen : Func~CoordinateMondo, PointF~) : void
+        + Cancel() : void
+    }
+
+    interface IEntityCreatingTool {
+        + EntityCreated : Action~EntitaGeometrica~
+    }
+
+    interface IPreviewDrawingTool {
+        + PreviewChanged : Action
+    }
+
+    interface ISelectionTool {
+        + SelectionChanged : Action~EntitaGeometrica~
+    }
+
+    interface IMouseUpDrawingTool {
+        + OnMouseUp(posizione : PosizionePuntatore) : void
+    }
+
+    interface IMouseCaptureDrawingTool {
+        + MouseCaptureRequested : Action~bool~
+    }
+
+    interface IEntityMovingTool {
+        + EntitaDaSpostare : EntitaGeometrica {readOnly}
+        + MoveRequested : Action~EntitaGeometrica, double, double~
+        + AggiornaEntita(entita : EntitaGeometrica) : void
+    }
+
+    interface IEntityPreviewTool {
+        + EntitaAnteprima : EntitaGeometrica {readOnly}
+    }
+}
+
+package "Strumenti e dati di input" {
+    class PointTool {
+        + EntityCreated : Action~EntitaGeometrica~
+        + OnMouseDown(posizione : PosizionePuntatore) : void
+    }
+
+    class LineTool {
+        + EntityCreated : Action~EntitaGeometrica~
+        + PreviewChanged : Action
+        + OnMouseDown(posizione : PosizionePuntatore) : void
+        + OnMouseMove(posizione : PosizionePuntatore) : void
+        + DrawPreview(graphics : Graphics, worldToScreen : Func~CoordinateMondo, PointF~) : void
+        + Cancel() : void
+    }
+
+    class SelectionTool {
+        - documento : DocumentoCAD
+        + SelectionChanged : Action~EntitaGeometrica~
+        + OnMouseDown(posizione : PosizionePuntatore) : void
+    }
+
+    class MoveTool {
+        - entitaDaSpostare : EntitaGeometrica
+        - entitaAnteprima : EntitaGeometrica
+        - inizioTrascinamento : CoordinateMondo
+        + EntitaDaSpostare : EntitaGeometrica {readOnly}
+        + EntitaAnteprima : EntitaGeometrica {readOnly}
+        + MoveRequested : Action~EntitaGeometrica, double, double~
+        + MouseCaptureRequested : Action~bool~
+        + OnMouseDown(posizione : PosizionePuntatore) : void
+        + OnMouseMove(posizione : PosizionePuntatore) : void
+        + OnMouseUp(posizione : PosizionePuntatore) : void
+        + Cancel() : void
+        + AggiornaEntita(entita : EntitaGeometrica) : void
+    }
+
+    class DrawingToolContext {
+        + Layer : Layer {readOnly}
+        + Colore : Colore {readOnly}
+        + GeneraId() : int
+    }
+
+    class CoordinateMondo <<record struct>> {
+        + X : double {readOnly}
+        + Y : double {readOnly}
+    }
+
+    class PosizionePuntatore <<record struct>> {
+        + Schermo : Point {readOnly}
+        + Mondo : CoordinateMondo {readOnly}
+    }
+}
+
+package "Core - dipendenze" {
+    class DocumentoCAD
+    abstract class EntitaGeometrica
+    class Punto
+    class Linea
+    abstract class FiguraGeometrica
+    class Triangolo
+    class Rettangolo
+    class Quadrato
+    class Layer
+    enum Colore
+}
+
+IDrawingTool <|.. PointTool
+IDrawingTool <|.. LineTool
+IDrawingTool <|.. SelectionTool
+IDrawingTool <|.. MoveTool
+IEntityCreatingTool <|.. PointTool
+IEntityCreatingTool <|.. LineTool
+IPreviewDrawingTool <|.. LineTool
+IPreviewDrawingTool <|.. MoveTool
+ISelectionTool <|.. SelectionTool
+IMouseUpDrawingTool <|.. MoveTool
+IMouseCaptureDrawingTool <|.. MoveTool
+IEntityMovingTool <|.. MoveTool
+IEntityPreviewTool <|.. MoveTool
+IEntityMovingTool <|-- IEntityPreviewTool
+
+MainForm --> DocumentoCAD
+MainForm --> CanvasControl
+MainForm --> PointTool
+MainForm --> LineTool
+MainForm --> SelectionTool
+MainForm ..> MoveTool : crea dopo selezione
+MainForm ..> DrawingToolContext : crea
+MainForm ..> CoordinateMondo : passa delegate coordinate
+MainForm ..> Punto : documento dimostrativo
+MainForm ..> Linea : documento dimostrativo
+MainForm ..> Triangolo : documento dimostrativo
+MainForm ..> Rettangolo : documento dimostrativo
+MainForm ..> Quadrato : documento dimostrativo
+MainForm ..> Layer : documento dimostrativo
+MainForm ..> Colore : documento dimostrativo
+
+CanvasControl --> DocumentoCAD
+CanvasControl --> IDrawingTool : strumentoAttivo
+CanvasControl --> EntitaGeometrica : selezione
+CanvasControl ..> IEntityCreatingTool : EntityCreated
+CanvasControl ..> ISelectionTool : SelectionChanged
+CanvasControl ..> IEntityMovingTool : MoveRequested
+CanvasControl ..> IMouseUpDrawingTool : MouseUp
+CanvasControl ..> IMouseCaptureDrawingTool : Capture
+CanvasControl ..> IEntityPreviewTool : rendering preview
+CanvasControl ..> Punto : rendering / selezione
+CanvasControl ..> Linea : rendering / selezione
+CanvasControl ..> FiguraGeometrica : rendering / selezione
+
+SelectionTool --> DocumentoCAD
+SelectionTool ..> Punto
+SelectionTool ..> Linea
+SelectionTool ..> FiguraGeometrica
+PointTool --> DrawingToolContext
+LineTool --> DrawingToolContext
+LineTool ..> Punto
+LineTool ..> Linea
+MoveTool --> EntitaGeometrica : target / preview
+MoveTool ..> CoordinateMondo
+DrawingToolContext --> Layer
+DrawingToolContext ..> Colore
+PosizionePuntatore --> CoordinateMondo
+
+note bottom of MoveTool
+  Delta rispetto alla posizione iniziale.
+  La preview è una copia temporanea.
+  Commit via CanvasControl al MouseUp;
+  Cancel annulla senza mutare il documento.
+end note
+
+note bottom of MainForm
+  La toolbar offre Point, Line, Selection,
+  Move e Delete. I tool di creazione interattiva
+  delle figure non sono presenti.
+end note
+
+@enduml

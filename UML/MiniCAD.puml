@@ -1,124 +1,306 @@
 @startuml MiniCAD
 
-title Diagramma delle classi - MiniCAD OOP
+title MiniCAD OOP - Diagramma completo
 
 top to bottom direction
 skinparam linetype ortho
 skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam classFontSize 14
+skinparam classAttributeFontSize 12
 
-abstract class EntitaGeometrica {
-    - id : int
-    - nome : string
-    - colore : Colore
-    - layer : Layer
+package "Core - Models / Services" {
+    abstract class EntitaGeometrica {
+        + Id : int {readOnly}
+        + Nome : string {readOnly}
+        + Colore : Colore {readOnly}
+        + Layer : Layer {readOnly}
+        {abstract} + CopiaTraslata(deltaX : double, deltaY : double) : EntitaGeometrica
+        {abstract} + Descrizione() : string
+    }
 
-    {abstract} + Descrizione() : string
+    class Punto {
+        + X : double {readOnly}
+        + Y : double {readOnly}
+        + CopiaTraslata(deltaX : double, deltaY : double) : Punto
+        + Distanza(altro : Punto) : double
+    }
+
+    class Linea {
+        + Inizio : Punto {readOnly}
+        + Fine : Punto {readOnly}
+        + CopiaTraslata(deltaX : double, deltaY : double) : Linea
+        + Lunghezza() : double
+    }
+
+    abstract class FiguraGeometrica {
+        + Vertici : IReadOnlyList~Punto~ {readOnly}
+        + CopiaTraslata(deltaX : double, deltaY : double) : FiguraGeometrica
+        {abstract} + Area() : double
+        {abstract} + Perimetro() : double
+        # CreaCopiaTraslata(verticiTraslati : IReadOnlyList~Punto~) : FiguraGeometrica
+    }
+
+    class Triangolo {
+        + Area() : double
+        + Perimetro() : double
+        # CreaCopiaTraslata(verticiTraslati : IReadOnlyList~Punto~) : FiguraGeometrica
+    }
+
+    class Rettangolo {
+        + Area() : double
+        + Perimetro() : double
+        # CreaCopiaTraslata(verticiTraslati : IReadOnlyList~Punto~) : FiguraGeometrica
+    }
+
+    class Quadrato {
+        + Area() : double
+        + Perimetro() : double
+        # CreaCopiaTraslata(verticiTraslati : IReadOnlyList~Punto~) : FiguraGeometrica
+    }
+
+    class DocumentoCAD {
+        + Nome : string {readOnly}
+        + Entita : IReadOnlyList~EntitaGeometrica~ {readOnly}
+        + AggiungiEntita(entita : EntitaGeometrica) : void
+        + EliminaEntita(id : int) : bool
+        + SostituisciEntita(id : int, sostituta : EntitaGeometrica) : void
+        + CercaEntita(id : int) : EntitaGeometrica
+        + StampaElenco() : void
+        + ContaEntita() : int
+    }
+
+    class Layer {
+        + Nome : string {readOnly}
+        + Visibile : bool {readOnly}
+        + Attiva() : void
+        + Disattiva() : void
+    }
+
+    enum Colore {
+        Nero
+        Rosso
+        Verde
+        Blu
+        Giallo
+        Magenta
+        Ciano
+    }
 }
 
-class Punto {
-    - x : double
-    - y : double
+package "WinForms - Main" {
+    class MainForm <<Form>> {
+        - documento : DocumentoCAD
+        - canvas : CanvasControl
+        - strumentoPunto : PointTool
+        - strumentoLinea : LineTool
+        - strumentoSelezione : SelectionTool
+        # ProcessCmdKey(msg : Message {inout}, keyData : Keys) : bool
+        - AttivaStrumentoPunto() : void
+        - AttivaStrumentoLinea() : void
+        - AttivaStrumentoSelezione() : void
+        - AttivaStrumentoSposta() : void
+        - EliminaEntitaSelezionata() : void
+    }
 
-    + Distanza(altro : Punto) : double
+    class CanvasControl <<Control>> {
+        - documento : DocumentoCAD
+        - strumentoAttivo : IDrawingTool
+        - entitaSelezionata : EntitaGeometrica
+        + HaSelezione : bool {readOnly}
+        + EntitaSelezionata : EntitaGeometrica {readOnly}
+        + UsaStrumento(strumento : IDrawingTool) : void
+        + AnnullaOperazione() : void
+        + EliminaEntitaSelezionata() : bool
+        + WorldToScreen(x : double, y : double) : PointF
+        + ScreenToWorld(posizione : Point) : CoordinateMondo
+        - ApplicaSpostamento(entita : EntitaGeometrica, deltaX : double, deltaY : double) : void
+    }
 }
 
-class Linea {
-    - inizio : Punto
-    - fine : Punto
+package "WinForms - Tools" {
+    interface IDrawingTool {
+        + StatusChanged : Action~string~
+        + OnMouseDown(posizione : PosizionePuntatore) : void
+        + OnMouseMove(posizione : PosizionePuntatore) : void
+        + DrawPreview(graphics : Graphics, worldToScreen : Func~CoordinateMondo, PointF~) : void
+        + Cancel() : void
+    }
 
-    + Lunghezza() : double
-}
+    interface IEntityCreatingTool {
+        + EntityCreated : Action~EntitaGeometrica~
+    }
 
-abstract class FiguraGeometrica {
-    + vertici : IReadOnlyList~Punto~
+    interface IPreviewDrawingTool {
+        + PreviewChanged : Action
+    }
 
-    {abstract} + Area() : double
-    {abstract} + Perimetro() : double
-}
+    interface ISelectionTool {
+        + SelectionChanged : Action~EntitaGeometrica~
+    }
 
-class Rettangolo {
-    + Area() : double
-    + Perimetro() : double
-}
+    interface IMouseUpDrawingTool {
+        + OnMouseUp(posizione : PosizionePuntatore) : void
+    }
 
-class Quadrato {
-    + Area() : double
-    + Perimetro() : double
-}
+    interface IMouseCaptureDrawingTool {
+        + MouseCaptureRequested : Action~bool~
+    }
 
-class Triangolo {
-    + Area() : double
-    + Perimetro() : double
-}
+    interface IEntityMovingTool {
+        + EntitaDaSpostare : EntitaGeometrica {readOnly}
+        + MoveRequested : Action~EntitaGeometrica, double, double~
+        + AggiornaEntita(entita : EntitaGeometrica) : void
+    }
 
-class DocumentoCAD {
-    - nome : string
-    - entita : List~EntitaGeometrica~
+    interface IEntityPreviewTool {
+        + EntitaAnteprima : EntitaGeometrica {readOnly}
+    }
 
-    + AggiungiEntita(entita : EntitaGeometrica) : void
-    + EliminaEntita(id : int) : bool
-    + CercaEntita(id : int) : EntitaGeometrica
-    + StampaElenco() : void
-    + ContaEntita() : int
-}
+    class PointTool {
+        + EntityCreated : Action~EntitaGeometrica~
+        + OnMouseDown(posizione : PosizionePuntatore) : void
+    }
 
-class Layer {
-    - nome : string
-    - visibile : bool
+    class LineTool {
+        + EntityCreated : Action~EntitaGeometrica~
+        + PreviewChanged : Action
+        + OnMouseDown(posizione : PosizionePuntatore) : void
+        + OnMouseMove(posizione : PosizionePuntatore) : void
+        + DrawPreview(graphics : Graphics, worldToScreen : Func~CoordinateMondo, PointF~) : void
+        + Cancel() : void
+    }
 
-    + Attiva() : void
-    + Disattiva() : void
-}
+    class SelectionTool {
+        - documento : DocumentoCAD
+        + SelectionChanged : Action~EntitaGeometrica~
+        + OnMouseDown(posizione : PosizionePuntatore) : void
+    }
 
-enum Colore {
-    Nero
-    Rosso
-    Verde
-    Blu
-    Giallo
-    Magenta
-    Ciano
+    class MoveTool {
+        - entitaDaSpostare : EntitaGeometrica
+        - entitaAnteprima : EntitaGeometrica
+        - inizioTrascinamento : CoordinateMondo
+        + EntitaDaSpostare : EntitaGeometrica {readOnly}
+        + EntitaAnteprima : EntitaGeometrica {readOnly}
+        + MoveRequested : Action~EntitaGeometrica, double, double~
+        + MouseCaptureRequested : Action~bool~
+        + OnMouseDown(posizione : PosizionePuntatore) : void
+        + OnMouseMove(posizione : PosizionePuntatore) : void
+        + OnMouseUp(posizione : PosizionePuntatore) : void
+        + Cancel() : void
+        + AggiornaEntita(entita : EntitaGeometrica) : void
+    }
+
+    class DrawingToolContext {
+        + Layer : Layer {readOnly}
+        + Colore : Colore {readOnly}
+        + GeneraId() : int
+    }
+
+    class CoordinateMondo <<record struct>> {
+        + X : double {readOnly}
+        + Y : double {readOnly}
+    }
+
+    class PosizionePuntatore <<record struct>> {
+        + Schermo : Point {readOnly}
+        + Mondo : CoordinateMondo {readOnly}
+    }
 }
 
 EntitaGeometrica <|-- Punto
 EntitaGeometrica <|-- Linea
 EntitaGeometrica <|-- FiguraGeometrica
+FiguraGeometrica <|-- Triangolo
 FiguraGeometrica <|-- Rettangolo
 FiguraGeometrica <|-- Quadrato
-FiguraGeometrica <|-- Triangolo
 
-DocumentoCAD "1" o-- "*" EntitaGeometrica
-Linea "0..*" --> "1" Punto : inizio
-Linea "0..*" --> "1" Punto : fine
-FiguraGeometrica "1" -- "0..*" Punto : vertici
+DocumentoCAD "1" --> "0..*" EntitaGeometrica : Entita
+Linea "0..*" --> "1" Punto : Inizio
+Linea "0..*" --> "1" Punto : Fine
+FiguraGeometrica "1" --> "*" Punto : Vertici
 EntitaGeometrica "*" --> "1" Layer
-EntitaGeometrica --> Colore
+EntitaGeometrica ..> Colore
+
+IDrawingTool <|.. PointTool
+IDrawingTool <|.. LineTool
+IDrawingTool <|.. SelectionTool
+IDrawingTool <|.. MoveTool
+IEntityCreatingTool <|.. PointTool
+IEntityCreatingTool <|.. LineTool
+IPreviewDrawingTool <|.. LineTool
+IPreviewDrawingTool <|.. MoveTool
+ISelectionTool <|.. SelectionTool
+IMouseUpDrawingTool <|.. MoveTool
+IMouseCaptureDrawingTool <|.. MoveTool
+IEntityMovingTool <|.. MoveTool
+IEntityPreviewTool <|.. MoveTool
+IEntityMovingTool <|-- IEntityPreviewTool
+
+PointTool --> DrawingToolContext
+LineTool --> DrawingToolContext
+SelectionTool --> DocumentoCAD
+SelectionTool ..> CoordinateMondo
+PosizionePuntatore --> CoordinateMondo
+MoveTool --> EntitaGeometrica : target / preview
+MoveTool ..> CoordinateMondo
+
+MainForm --> DocumentoCAD
+MainForm --> CanvasControl
+MainForm --> PointTool
+MainForm --> LineTool
+MainForm --> SelectionTool
+MainForm ..> MoveTool : crea all'attivazione
+MainForm ..> DrawingToolContext : crea
+MainForm ..> CoordinateMondo : delega coordinate
+MainForm ..> Punto : documento dimostrativo
+MainForm ..> Linea : documento dimostrativo
+MainForm ..> Triangolo : documento dimostrativo
+MainForm ..> Rettangolo : documento dimostrativo
+MainForm ..> Quadrato : documento dimostrativo
+MainForm ..> Layer : documento dimostrativo
+MainForm ..> Colore : documento dimostrativo
+CanvasControl --> DocumentoCAD
+CanvasControl --> IDrawingTool : strumentoAttivo
+CanvasControl --> EntitaGeometrica : selezione
+CanvasControl ..> IEntityCreatingTool : EntityCreated
+CanvasControl ..> ISelectionTool : SelectionChanged
+CanvasControl ..> IEntityMovingTool : MoveRequested
+CanvasControl ..> IMouseUpDrawingTool : MouseUp
+CanvasControl ..> IMouseCaptureDrawingTool : Capture
+CanvasControl ..> IEntityPreviewTool : anteprima
+CanvasControl ..> EntitaGeometrica : copia e sostituzione
+CanvasControl ..> Punto : rendering / selezione
+CanvasControl ..> Linea : rendering / selezione
+CanvasControl ..> FiguraGeometrica : rendering / selezione
 
 note right of Triangolo
-  Vincolo: esattamente 3 vertici distinti
-  e non allineati.
+  3 vertici; coordinate distinte e
+  vertici non allineati.
 end note
 
 note right of Rettangolo
-  Vincolo: esattamente 4 vertici ordinati
-  lungo il contorno, che definiscono
-  un rettangolo valido.
+  4 vertici distinti e ordinati;
+  angoli retti e lati opposti paralleli.
 end note
 
 note right of Quadrato
-  Vincolo: esattamente 4 vertici ordinati
-  lungo il contorno, con tutti i lati uguali
-  e tutti gli angoli interni retti.
+  Validazione da rettangolo e
+  lati uguali con tolleranza relativa.
 end note
 
-note left of FiguraGeometrica
-  **Ordine dei vertici:** i vertici sono memorizzati
-  nell'ordine in cui si incontrano percorrendo il
-  contorno della figura. Il lato successivo collega
-  ciascun vertice al successivo; l'ultimo vertice è
-  collegato al primo. L'ordine deve consentire di
-  rappresentare correttamente il contorno senza
-  auto-intersezioni.
+note bottom of Layer
+  Il modello espone Visibile, Attiva e Disattiva.
+  Il rendering WinForms non filtra per Visibile.
+end note
+
+note bottom of MoveTool
+  Preview con copia temporanea.
+  Commit al rilascio, senza mutare i punti
+  di altre entità che condividono riferimenti.
 end note
 
 @enduml
