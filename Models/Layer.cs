@@ -17,8 +17,9 @@ public class Layer
 
     public Layer(string nome)
     {
-        this.nome = nome;
-        visibile = true;
+    ArgumentException.ThrowIfNullOrWhiteSpace(nome);
+    this.nome = nome;
+    visibile = true;
     }
 
     public void Attiva()
