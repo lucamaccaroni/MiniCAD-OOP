@@ -2,8 +2,8 @@ namespace MiniCAD_OOP.Models;
 
 public abstract class FiguraGeometrica : EntitaGeometrica
 {
-    private const double TolleranzaDirezionale = 1e-12;
-    private const double TolleranzaRelativaLati = 1e-12;
+    private const double TolleranzaDirezionale = 1e-9;
+    private const double TolleranzaRelativaLati = 1e-9;
 
     protected FiguraGeometrica(
         int id,
