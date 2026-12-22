@@ -18,6 +18,8 @@ public class DocumentoCAD
     public string Nome { get; }
 
     public IReadOnlyList<EntitaGeometrica> Entita => vistaEntita;
+    public IEnumerable<EntitaGeometrica> EntitaVisibili =>
+    entita.Where(e => e.Layer.Visibile);
 
     public void AggiungiEntita(EntitaGeometrica entita)
     {

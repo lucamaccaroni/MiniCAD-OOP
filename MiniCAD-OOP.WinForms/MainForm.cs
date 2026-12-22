@@ -87,6 +87,40 @@ internal sealed class MainForm : Form
             triangoloButton
         });
 
+        var pulsantiCreazione = barraStrumenti.Items
+            .OfType<ToolStripButton>()
+            .Where(b => b != selezioneButton && b != spostaButton && b != eliminaButton)
+            .ToArray();
+
+        var layerPrincipale = documento.Entita[0].Layer;
+        var layerButton = new ToolStripButton("Layer visibile")
+        {
+            CheckOnClick = true,
+            Checked = true
+        };
+        layerButton.CheckedChanged += (_, _) =>
+        {
+            if (layerButton.Checked)
+            {
+                layerPrincipale.Attiva();
+            }
+            else
+            {
+                layerPrincipale.Disattiva();
+                AttivaStrumentoSelezione();
+            }
+
+            foreach (var pulsante in pulsantiCreazione)
+            {
+                pulsante.Enabled = layerButton.Checked;
+            }
+
+            canvas.AggiornaVisibilita();
+        };
+
+        barraStrumenti.Items.Add(new ToolStripSeparator());
+        barraStrumenti.Items.Add(layerButton);
+
         var barraStato = new StatusStrip { Dock = DockStyle.Bottom };
         barraStato.Items.Add(statoLabel);
 
@@ -260,7 +294,6 @@ internal sealed class MainForm : Form
         rettangoloButton.Checked = true;
         quadratoButton.Checked = false;
         triangoloButton.Checked = false;
-        quadratoButton.Checked = false;
     }
 
     private void AttivaStrumentoQuadrato()

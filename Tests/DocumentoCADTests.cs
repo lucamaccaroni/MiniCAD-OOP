@@ -65,4 +65,18 @@ public class DocumentoCADTests
     {
         Assert.Throws<ArgumentException>(() => new Layer("   "));
     }
+
+    [Fact]
+public void EntitaVisibili_EscludeILayerDisattivati()
+{
+    var nascosto = new Layer("Nascosto");
+    var documento = DocumentoConUnPunto();
+    documento.AggiungiEntita(new Punto(2, "P2", Colore.Nero, nascosto, 1, 1));
+
+    nascosto.Disattiva();
+
+    Assert.Equal(1, Assert.Single(documento.EntitaVisibili).Id);
+    Assert.Equal(2, documento.ContaEntita());
+}
+
 }
