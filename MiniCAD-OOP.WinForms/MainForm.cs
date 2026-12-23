@@ -92,34 +92,43 @@ internal sealed class MainForm : Form
             .Where(b => b != selezioneButton && b != spostaButton && b != eliminaButton)
             .ToArray();
 
-        var layerPrincipale = documento.Entita[0].Layer;
-        var layerButton = new ToolStripButton("Layer visibile")
-        {
-            CheckOnClick = true,
-            Checked = true
-        };
-        layerButton.CheckedChanged += (_, _) =>
-        {
-            if (layerButton.Checked)
-            {
-                layerPrincipale.Attiva();
-            }
-            else
-            {
-                layerPrincipale.Disattiva();
-                AttivaStrumentoSelezione();
-            }
-
-            foreach (var pulsante in pulsantiCreazione)
-            {
-                pulsante.Enabled = layerButton.Checked;
-            }
-
-            canvas.AggiornaVisibilita();
-        };
-
         barraStrumenti.Items.Add(new ToolStripSeparator());
-        barraStrumenti.Items.Add(layerButton);
+        foreach (var layer in documento.Entita.Select(entita => entita.Layer).Distinct().ToArray())
+        {
+            var layerButton = new ToolStripButton($"Layer {layer.Nome}")
+            {
+                CheckOnClick = true,
+                Checked = true
+            };
+            layerButton.CheckedChanged += (_, _) =>
+            {
+                if (layerButton.Checked)
+                {
+                    layer.Attiva();
+                }
+                else
+                {
+                    layer.Disattiva();
+                }
+
+                // Sul layer di disegno nascosto non si possono creare entità
+                if (ReferenceEquals(layer, contesto.Layer))
+                {
+                    foreach (var pulsante in pulsantiCreazione)
+                    {
+                        pulsante.Enabled = layer.Visibile;
+                    }
+                }
+
+                if (!layer.Visibile)
+                {
+                    AttivaStrumentoSelezione();
+                }
+
+                canvas.AggiornaVisibilita();
+            };
+            barraStrumenti.Items.Add(layerButton);
+        }
 
         var barraStato = new StatusStrip { Dock = DockStyle.Bottom };
         barraStato.Items.Add(statoLabel);
@@ -162,40 +171,41 @@ internal sealed class MainForm : Form
         var puntoFine = new Punto(2, "Fine", Colore.Blu, layer, -3, 4);
         var puntoRiferimento = new Punto(3, "Riferimento", Colore.Verde, layer, -4, 1);
         var linea = new Linea(4, "Segmento", Colore.Rosso, layer, puntoInizio, puntoFine);
+        var layerFigure = new Layer("Figure");
         var triangolo = new Triangolo(
             5,
             "Triangolo",
             Colore.Giallo,
-            layer,
+            layerFigure,
             new[]
             {
-                new Punto(101, "Vertice T1", Colore.Giallo, layer, 0, 0),
-                new Punto(102, "Vertice T2", Colore.Giallo, layer, 4, 0),
-                new Punto(103, "Vertice T3", Colore.Giallo, layer, 0, 3)
+                new Punto(101, "Vertice T1", Colore.Giallo, layerFigure, 0, 0),
+                new Punto(102, "Vertice T2", Colore.Giallo, layerFigure, 4, 0),
+                new Punto(103, "Vertice T3", Colore.Giallo, layerFigure, 0, 3)
             });
         var rettangolo = new Rettangolo(
             6,
             "Rettangolo",
             Colore.Ciano,
-            layer,
+            layerFigure,
             new[]
             {
-                new Punto(201, "Vertice R1", Colore.Ciano, layer, 7, 0),
-                new Punto(202, "Vertice R2", Colore.Ciano, layer, 13, 0),
-                new Punto(203, "Vertice R3", Colore.Ciano, layer, 13, 3),
-                new Punto(204, "Vertice R4", Colore.Ciano, layer, 7, 3)
+                new Punto(201, "Vertice R1", Colore.Ciano, layerFigure, 7, 0),
+                new Punto(202, "Vertice R2", Colore.Ciano, layerFigure, 13, 0),
+                new Punto(203, "Vertice R3", Colore.Ciano, layerFigure, 13, 3),
+                new Punto(204, "Vertice R4", Colore.Ciano, layerFigure, 7, 3)
             });
         var quadrato = new Quadrato(
             7,
             "Quadrato",
             Colore.Magenta,
-            layer,
+            layerFigure,
             new[]
             {
-                new Punto(301, "Vertice Q1", Colore.Magenta, layer, 16, 0),
-                new Punto(302, "Vertice Q2", Colore.Magenta, layer, 18, 0),
-                new Punto(303, "Vertice Q3", Colore.Magenta, layer, 18, 2),
-                new Punto(304, "Vertice Q4", Colore.Magenta, layer, 16, 2)
+                new Punto(301, "Vertice Q1", Colore.Magenta, layerFigure, 16, 0),
+                new Punto(302, "Vertice Q2", Colore.Magenta, layerFigure, 18, 0),
+                new Punto(303, "Vertice Q3", Colore.Magenta, layerFigure, 18, 2),
+                new Punto(304, "Vertice Q4", Colore.Magenta, layerFigure, 16, 2)
             });
 
         documento.AggiungiEntita(puntoInizio);
