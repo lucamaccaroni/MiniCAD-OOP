@@ -7,6 +7,7 @@ namespace MiniCAD_OOP.WinForms;
 internal sealed class MainForm : Form
 {
     private readonly DocumentoCAD documento;
+    private readonly BarraLayer barraLayer;
     private readonly CanvasControl canvas;
     private readonly ToolStripButton puntoButton;
     private readonly ToolStripButton lineaButton;
@@ -87,54 +88,33 @@ internal sealed class MainForm : Form
             triangoloButton
         });
 
-        var pulsantiCreazione = barraStrumenti.Items
-            .OfType<ToolStripButton>()
-            .Where(b => b != selezioneButton && b != spostaButton && b != eliminaButton)
-            .ToArray();
-
-        barraStrumenti.Items.Add(new ToolStripSeparator());
-        foreach (var layer in documento.Entita.Select(entita => entita.Layer).Distinct().ToArray())
+        var pulsantiCreazione = new[] { puntoButton, lineaButton, rettangoloButton, quadratoButton, triangoloButton };
+        barraLayer = new BarraLayer(documento, contesto, () => canvas.EntitaSelezionata);
+        barraLayer.StatusChanged += messaggio => statoLabel.Text = messaggio;
+        canvas.SelectionAvailabilityChanged += barraLayer.ImpostaSelezioneDisponibile;
+        barraLayer.LayerModificato += () =>
         {
-            var layerButton = new ToolStripButton($"Layer {layer.Nome}")
+            // Sul layer corrente nascosto non si possono creare entità
+            var visibile = contesto.Layer.Visibile;
+            foreach (var pulsante in pulsantiCreazione)
             {
-                CheckOnClick = true,
-                Checked = true
-            };
-            layerButton.CheckedChanged += (_, _) =>
+                pulsante.Enabled = visibile;
+            }
+
+            if (!visibile)
             {
-                if (layerButton.Checked)
-                {
-                    layer.Attiva();
-                }
-                else
-                {
-                    layer.Disattiva();
-                }
+                AttivaStrumentoSelezione();
+            }
 
-                // Sul layer di disegno nascosto non si possono creare entità
-                if (ReferenceEquals(layer, contesto.Layer))
-                {
-                    foreach (var pulsante in pulsantiCreazione)
-                    {
-                        pulsante.Enabled = layer.Visibile;
-                    }
-                }
-
-                if (!layer.Visibile)
-                {
-                    AttivaStrumentoSelezione();
-                }
-
-                canvas.AggiornaVisibilita();
-            };
-            barraStrumenti.Items.Add(layerButton);
-        }
+            canvas.AggiornaVisibilita();
+        };
 
         var barraStato = new StatusStrip { Dock = DockStyle.Bottom };
         barraStato.Items.Add(statoLabel);
 
         Controls.Add(canvas);
         Controls.Add(barraStato);
+        Controls.Add(barraLayer);
         Controls.Add(barraStrumenti);
 
         AttivaStrumentoPunto();
@@ -142,6 +122,12 @@ internal sealed class MainForm : Form
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
+        // Mentre si scrive il nome di un layer, Canc deve cancellare il testo
+        if (barraLayer.StaScrivendo)
+        {
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
         if (keyData == Keys.Escape)
         {
             canvas.AnnullaOperazione();

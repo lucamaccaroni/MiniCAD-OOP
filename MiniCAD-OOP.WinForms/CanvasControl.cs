@@ -376,7 +376,7 @@ public sealed class CanvasControl : Control
 
     private void DisegnaEntita(Graphics graphics, EntitaGeometrica entita)
     {
-        var colore = ConvertiColore(entita.Colore);
+        var colore = ConvertiColore(entita.ColoreVisualizzato);
         using var penna = new Pen(colore, 2);
         using var pennello = new SolidBrush(colore);
 

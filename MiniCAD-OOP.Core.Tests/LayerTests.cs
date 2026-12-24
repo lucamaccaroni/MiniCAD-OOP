@@ -58,10 +58,8 @@ public class LayerTests
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    public void Costruttore_ConNomeNulloOVuoto_ConservaIlValoreRicevuto(string? nome)
+    public void Costruttore_ConNomeNulloOVuoto_LanciaEccezione(string? nome)
     {
-        var layer = new Layer(nome!);
-
-        Assert.Equal(nome, layer.Nome);
+        Assert.ThrowsAny<ArgumentException>(() => new Layer(nome!));
     }
 }

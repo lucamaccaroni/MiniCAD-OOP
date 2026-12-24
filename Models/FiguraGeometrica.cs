@@ -2,8 +2,8 @@ namespace MiniCAD_OOP.Models;
 
 public abstract class FiguraGeometrica : EntitaGeometrica
 {
-    private const double TolleranzaDirezionale = 1e-9;
-    private const double TolleranzaRelativaLati = 1e-9;
+    private const double TolleranzaMinima = 1e-12;
+    private const double TolleranzaMassima = 1e-9;
 
     protected FiguraGeometrica(
         int id,
@@ -110,7 +110,7 @@ public abstract class FiguraGeometrica : EntitaGeometrica
     {
         var primo = Vettore(Vertici[0], Vertici[1]);
         var secondo = Vettore(Vertici[0], Vertici[2]);
-        if (Math.Abs(Cross(primo, secondo)) <= TolleranzaDirezionale)
+        if (Math.Abs(Cross(primo, secondo)) <= TolleranzaMinima)
         {
             throw new ArgumentException("I vertici del triangolo non possono essere allineati.");
         }
@@ -126,10 +126,11 @@ public abstract class FiguraGeometrica : EntitaGeometrica
                 Vertici[(i + 1) % Vertici.Count]);
         }
 
+        var tolleranza = Tolleranza();
         for (var i = 0; i < lati.Length; i++)
         {
             var successivo = lati[(i + 1) % lati.Length];
-            if (Math.Abs(Dot(lati[i], successivo)) > TolleranzaDirezionale)
+            if (Math.Abs(Dot(lati[i], successivo)) > tolleranza)
             {
                 throw new ArgumentException(
                     "I vertici devono definire angoli retti e seguire il contorno del rettangolo.");
@@ -139,13 +140,26 @@ public abstract class FiguraGeometrica : EntitaGeometrica
         for (var i = 0; i < 2; i++)
         {
             var opposto = lati[i + 2];
-            if (Math.Abs(Cross(lati[i], opposto)) > TolleranzaDirezionale
+            if (Math.Abs(Cross(lati[i], opposto)) > tolleranza
                 || Dot(lati[i], opposto) >= 0)
             {
                 throw new ArgumentException(
                     "I lati opposti devono essere paralleli e orientati in direzioni opposte.");
             }
         }
+    }
+
+    // Lontano dall'origine le coordinate sono meno precise: la tolleranza
+    // cresce con l'errore di arrotondamento, entro un limite massimo.
+    private double Tolleranza()
+    {
+        var massimo = Vertici.Max(p => Math.Max(Math.Abs(p.X), Math.Abs(p.Y)));
+        var latoMinimo = Enumerable.Range(0, Vertici.Count)
+            .Min(i => Vertici[i].Distanza(Vertici[(i + 1) % Vertici.Count]));
+        var errore = 4 * (Math.BitIncrement(massimo) - massimo) / latoMinimo;
+        return double.IsFinite(errore)
+            ? Math.Clamp(errore, TolleranzaMinima, TolleranzaMassima)
+            : TolleranzaMinima;
     }
 
     protected bool HaLatiUguali()
@@ -157,7 +171,8 @@ public abstract class FiguraGeometrica : EntitaGeometrica
         }
 
         var latoRiferimento = lunghezze[0];
-        return lunghezze.All(lato => LunghezzeQuasiUguali(lato, latoRiferimento));
+        var tolleranza = Tolleranza();
+        return lunghezze.All(lato => LunghezzeQuasiUguali(lato, latoRiferimento, tolleranza));
     }
 
     private (double[] Coordinate, double Scala) CoordinateScalate(Punto origine, bool usaX)
@@ -219,12 +234,13 @@ public abstract class FiguraGeometrica : EntitaGeometrica
 
     private static bool LunghezzeQuasiUguali(
         LunghezzaScalata primo,
-        LunghezzaScalata secondo)
+        LunghezzaScalata secondo,
+        double tolleranza)
     {
         var minore = primo.Scala <= secondo.Scala ? primo : secondo;
         var maggiore = primo.Scala <= secondo.Scala ? secondo : primo;
         var rapporto = (minore.Scala / maggiore.Scala) * (minore.Fattore / maggiore.Fattore);
-        return Math.Abs(rapporto - 1) <= TolleranzaRelativaLati;
+        return Math.Abs(rapporto - 1) <= tolleranza;
     }
 
     private static (double X, double Y) Vettore(Punto inizio, Punto fine)
