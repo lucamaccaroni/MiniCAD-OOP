@@ -5,26 +5,27 @@ namespace MiniCAD_OOP.WinForms.Tools;
 public sealed class DrawingToolContext
 {
     private readonly Func<int> generaId;
+    private readonly Func<Layer> layerCorrente;
 
     public DrawingToolContext(Func<int> generaId, Layer layer, Colore colore = Colore.Blu)
+        : this(generaId, () => layer, colore)
+    {
+        ArgumentNullException.ThrowIfNull(layer);
+    }
+
+    public DrawingToolContext(Func<int> generaId, Func<Layer> layerCorrente, Colore colore = Colore.Blu)
     {
         ArgumentNullException.ThrowIfNull(generaId);
-        ArgumentNullException.ThrowIfNull(layer);
+        ArgumentNullException.ThrowIfNull(layerCorrente);
 
         this.generaId = generaId;
-        Layer = layer;
+        this.layerCorrente = layerCorrente;
         Colore = colore;
     }
 
-    public Layer Layer { get; private set; }
+    public Layer Layer => layerCorrente();
 
     public Colore Colore { get; }
-
-    public void ImpostaLayer(Layer layer)
-    {
-        ArgumentNullException.ThrowIfNull(layer);
-        Layer = layer;
-    }
 
     public int GeneraId()
     {

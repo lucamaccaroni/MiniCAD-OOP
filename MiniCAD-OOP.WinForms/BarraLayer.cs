@@ -1,6 +1,5 @@
 using MiniCAD_OOP.Models;
 using MiniCAD_OOP.Services;
-using MiniCAD_OOP.WinForms.Tools;
 
 namespace MiniCAD_OOP.WinForms;
 
@@ -8,9 +7,7 @@ internal sealed class BarraLayer : ToolStrip
 {
     private const string ColoreOggetto = "Dall'oggetto";
 
-    private readonly DocumentoCAD documento;
-    private readonly DrawingToolContext contesto;
-    private readonly Func<EntitaGeometrica?> selezione;
+    private readonly EditorController controller;
     private readonly ToolStripComboBox layerCombo = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly ToolStripButton visibileButton = new("Visibile") { CheckOnClick = true };
     private readonly ToolStripComboBox coloreCombo = new() { DropDownStyle = ComboBoxStyle.DropDownList };
@@ -18,11 +15,9 @@ internal sealed class BarraLayer : ToolStrip
     private readonly ToolStripTextBox nomeText = new() { ToolTipText = "Nome del nuovo layer" };
     private bool aggiornamento;
 
-    public BarraLayer(DocumentoCAD documento, DrawingToolContext contesto, Func<EntitaGeometrica?> selezione)
+    public BarraLayer(EditorController controller)
     {
-        this.documento = documento;
-        this.contesto = contesto;
-        this.selezione = selezione;
+        this.controller = controller;
         GripStyle = ToolStripGripStyle.Hidden;
         Dock = DockStyle.Top;
 
@@ -43,7 +38,7 @@ internal sealed class BarraLayer : ToolStrip
         layerCombo.SelectedIndexChanged += (_, _) => CambiaLayerCorrente();
         visibileButton.CheckedChanged += (_, _) => CambiaVisibilita();
         coloreCombo.SelectedIndexChanged += (_, _) => CambiaColore();
-        assegnaButton.Click += (_, _) => AssegnaSelezione();
+        assegnaButton.Click += (_, _) => controller.AssegnaSelezioneAlLayerCorrente();
         nuovoButton.Click += (_, _) => CreaLayer();
         nomeText.KeyDown += (_, e) =>
         {
@@ -54,33 +49,27 @@ internal sealed class BarraLayer : ToolStrip
             }
         };
 
+        controller.LayerCambiati += Aggiorna;
+        controller.DisponibilitaSelezioneCambiata += disponibile => assegnaButton.Enabled = disponibile;
         Aggiorna();
     }
 
-    public event Action? LayerModificato;
-
-    public event Action<string>? StatusChanged;
-
     public bool StaScrivendo => nomeText.Focused;
-
-    public void ImpostaSelezioneDisponibile(bool disponibile)
-    {
-        assegnaButton.Enabled = disponibile;
-    }
 
     // Riallinea i controlli al layer corrente senza rilanciare i loro eventi
     private void Aggiorna()
     {
         aggiornamento = true;
         layerCombo.Items.Clear();
-        foreach (var layer in documento.Layers)
+        foreach (var layer in controller.Documento.Layers)
         {
             layerCombo.Items.Add(layer.Nome);
         }
 
-        layerCombo.SelectedItem = contesto.Layer.Nome;
-        visibileButton.Checked = contesto.Layer.Visibile;
-        coloreCombo.SelectedItem = contesto.Layer.Colore is { } colore ? colore : ColoreOggetto;
+        var corrente = controller.LayerCorrente;
+        layerCombo.SelectedItem = corrente.Nome;
+        visibileButton.Checked = corrente.Visibile;
+        coloreCombo.SelectedItem = corrente.Colore is { } colore ? colore : ColoreOggetto;
         aggiornamento = false;
     }
 
@@ -91,74 +80,32 @@ internal sealed class BarraLayer : ToolStrip
             return;
         }
 
-        contesto.ImpostaLayer(documento.Layers[layerCombo.SelectedIndex]);
-        Aggiorna();
-        LayerModificato?.Invoke();
+        controller.ImpostaLayerCorrente(controller.Documento.Layers[layerCombo.SelectedIndex]);
     }
 
     private void CambiaVisibilita()
     {
-        if (aggiornamento)
+        if (!aggiornamento)
         {
-            return;
+            controller.ImpostaVisibilita(controller.LayerCorrente, visibileButton.Checked);
         }
-
-        if (visibileButton.Checked)
-        {
-            contesto.Layer.Attiva();
-        }
-        else
-        {
-            contesto.Layer.Disattiva();
-        }
-
-        LayerModificato?.Invoke();
     }
 
     private void CambiaColore()
     {
-        if (aggiornamento)
+        if (!aggiornamento)
         {
-            return;
+            controller.ImpostaColore(
+                controller.LayerCorrente,
+                coloreCombo.SelectedItem is Colore colore ? colore : null);
         }
-
-        contesto.Layer.CambiaColore(coloreCombo.SelectedItem is Colore colore ? colore : null);
-        LayerModificato?.Invoke();
-    }
-
-    private void AssegnaSelezione()
-    {
-        if (selezione() is not { } entita)
-        {
-            return;
-        }
-
-        entita.AssegnaLayer(contesto.Layer);
-        StatusChanged?.Invoke($"{entita.Nome} assegnata al layer {contesto.Layer.Nome}.");
-        LayerModificato?.Invoke();
     }
 
     private void CreaLayer()
     {
-        if (string.IsNullOrWhiteSpace(nomeText.Text))
+        if (controller.CreaLayer(nomeText.Text))
         {
-            StatusChanged?.Invoke("Scrivi il nome del nuovo layer.");
-            return;
+            nomeText.Clear();
         }
-
-        try
-        {
-            contesto.ImpostaLayer(documento.CreaLayer(nomeText.Text));
-        }
-        catch (InvalidOperationException errore)
-        {
-            StatusChanged?.Invoke(errore.Message);
-            return;
-        }
-
-        nomeText.Clear();
-        Aggiorna();
-        StatusChanged?.Invoke($"Creato il layer {contesto.Layer.Nome}.");
-        LayerModificato?.Invoke();
     }
 }

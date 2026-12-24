@@ -6,7 +6,7 @@ namespace MiniCAD_OOP.WinForms;
 
 internal sealed class MainForm : Form
 {
-    private readonly DocumentoCAD documento;
+    private readonly EditorController controller;
     private readonly BarraLayer barraLayer;
     private readonly CanvasControl canvas;
     private readonly ToolStripButton puntoButton;
@@ -31,9 +31,9 @@ internal sealed class MainForm : Form
         StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(1100, 700);
 
-        documento = CreaDocumentoDimostrativo();
+        controller = new EditorController(CreaDocumentoDimostrativo());
 
-        var contesto = new DrawingToolContext(CreaGeneratoreId(), documento.Entita[0].Layer);
+        var contesto = new DrawingToolContext(controller.GeneraId, () => controller.LayerCorrente);
         strumentoPunto = new PointTool(contesto);
         strumentoLinea = new LineTool(contesto);
         strumentoRettangolo = new RectangleTool(contesto);
@@ -41,16 +41,16 @@ internal sealed class MainForm : Form
         strumentoTriangolo = new TriangleTool(contesto);
 
         statoLabel = new ToolStripStatusLabel("Pronto.");
-        canvas = new CanvasControl(documento);
+        canvas = new CanvasControl(controller);
         canvas.StatusChanged += messaggio => statoLabel.Text = messaggio;
         strumentoSelezione = new SelectionTool(
-            documento,
+            controller.Documento,
             coordinate => canvas.WorldToScreen(coordinate.X, coordinate.Y));
 
         selezioneButton = new ToolStripButton("Selezione") { CheckOnClick = false };
         spostaButton = new ToolStripButton("Sposta") { Enabled = false };
         eliminaButton = new ToolStripButton("Elimina") { Enabled = false };
-        canvas.SelectionAvailabilityChanged += disponibile =>
+        controller.DisponibilitaSelezioneCambiata += disponibile =>
         {
             eliminaButton.Enabled = disponibile;
             spostaButton.Enabled = disponibile;
@@ -89,13 +89,11 @@ internal sealed class MainForm : Form
         });
 
         var pulsantiCreazione = new[] { puntoButton, lineaButton, rettangoloButton, quadratoButton, triangoloButton };
-        barraLayer = new BarraLayer(documento, contesto, () => canvas.EntitaSelezionata);
-        barraLayer.StatusChanged += messaggio => statoLabel.Text = messaggio;
-        canvas.SelectionAvailabilityChanged += barraLayer.ImpostaSelezioneDisponibile;
-        barraLayer.LayerModificato += () =>
+        barraLayer = new BarraLayer(controller);
+        controller.LayerCambiati += () =>
         {
             // Sul layer corrente nascosto non si possono creare entità
-            var visibile = contesto.Layer.Visibile;
+            var visibile = controller.LayerCorrente.Visibile;
             foreach (var pulsante in pulsantiCreazione)
             {
                 pulsante.Enabled = visibile;
@@ -105,8 +103,6 @@ internal sealed class MainForm : Form
             {
                 AttivaStrumentoSelezione();
             }
-
-            canvas.AggiornaVisibilita();
         };
 
         var barraStato = new StatusStrip { Dock = DockStyle.Bottom };
@@ -203,57 +199,6 @@ internal sealed class MainForm : Form
         documento.AggiungiEntita(quadrato);
 
         return documento;
-    }
-
-    private Func<int> CreaGeneratoreId()
-    {
-        var idUsati = new HashSet<int>();
-
-        foreach (var entita in documento.Entita)
-        {
-            idUsati.Add(entita.Id);
-
-            switch (entita)
-            {
-                case Punto punto:
-                    idUsati.Add(punto.Id);
-                    break;
-                case Linea linea:
-                    idUsati.Add(linea.Inizio.Id);
-                    idUsati.Add(linea.Fine.Id);
-                    break;
-                case FiguraGeometrica figura:
-                    foreach (var vertice in figura.Vertici)
-                    {
-                        idUsati.Add(vertice.Id);
-                    }
-
-                    break;
-            }
-        }
-
-        var prossimoId = 0;
-        return () =>
-        {
-            while (idUsati.Contains(prossimoId))
-            {
-                if (prossimoId == int.MaxValue)
-                {
-                    throw new InvalidOperationException("Non sono disponibili altri ID.");
-                }
-
-                prossimoId++;
-            }
-
-            var id = prossimoId;
-            idUsati.Add(id);
-            if (prossimoId < int.MaxValue)
-            {
-                prossimoId++;
-            }
-
-            return id;
-        };
     }
 
     private void AttivaStrumentoPunto()

@@ -10,15 +10,22 @@ public sealed class CanvasControl : Control
 {
     private const float MargineVista = 40;
     private const int SpaziaturaGriglia = 1;
-    private readonly DocumentoCAD documento;
+    private readonly EditorController controller;
     private IDrawingTool? strumentoAttivo;
-    private EntitaGeometrica? entitaSelezionata;
     private bool catturaMouseAttiva;
 
     public CanvasControl(DocumentoCAD documento)
+        : this(new EditorController(documento))
     {
-        ArgumentNullException.ThrowIfNull(documento);
-        this.documento = documento;
+    }
+
+    public CanvasControl(EditorController controller)
+    {
+        ArgumentNullException.ThrowIfNull(controller);
+        this.controller = controller;
+        controller.Modificato += Invalidate;
+        controller.Messaggio += SegnalaStato;
+        controller.EntitaSpostata += AggiornaStrumentoSposta;
 
         BackColor = DrawingColor.White;
         DoubleBuffered = true;
@@ -29,36 +36,22 @@ public sealed class CanvasControl : Control
 
     public event Action<string>? StatusChanged;
 
-    public event Action<bool>? SelectionAvailabilityChanged;
+    public bool HaSelezione => controller.EntitaSelezionata is not null;
 
-    public bool HaSelezione => entitaSelezionata is not null;
-
-    public EntitaGeometrica? EntitaSelezionata => entitaSelezionata;
+    public EntitaGeometrica? EntitaSelezionata => controller.EntitaSelezionata;
 
     public bool EliminaEntitaSelezionata()
     {
-        if (entitaSelezionata is null)
-        {
-            return false;
-        }
-
-        var entita = entitaSelezionata;
+        // Lo strumento va fermato prima di eliminare l'entità che sta spostando
         if (strumentoAttivo is IEntityMovingTool strumentoSposta
+            && controller.EntitaSelezionata is { } entita
             && ReferenceEquals(strumentoSposta.EntitaDaSpostare, entita))
         {
             strumentoAttivo.Cancel();
             strumentoSposta.AggiornaEntita(null);
         }
 
-        var eliminata = documento.EliminaEntita(entita.Id);
-        entitaSelezionata = null;
-        SelectionAvailabilityChanged?.Invoke(false);
-        Invalidate();
-
-        SegnalaStato(eliminata
-            ? $"Eliminata {entita.Nome}."
-            : $"{entita.Nome} non è più presente nel documento.");
-        return eliminata;
+        return controller.EliminaSelezionata();
     }
 
     public DrawingPointF WorldToScreen(double x, double y)
@@ -148,16 +141,6 @@ public sealed class CanvasControl : Control
         }
     }
 
-    public void AggiornaVisibilita()
-    {
-    if (entitaSelezionata is not null && !entitaSelezionata.Layer.Visibile)
-    {
-        SelezionaEntita(null);
-    }
-
-    Invalidate();
-    }
-
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
@@ -169,7 +152,7 @@ public sealed class CanvasControl : Control
 
         var strumentoPreview = strumentoAttivo as IEntityPreviewTool;
         var mostraPreview = strumentoPreview?.EntitaAnteprima is not null;
-        foreach (var entita in documento.EntitaVisibili)
+        foreach (var entita in controller.Documento.EntitaVisibili)
         {
             if (mostraPreview && ReferenceEquals(entita, strumentoPreview!.EntitaDaSpostare))
             {
@@ -184,9 +167,9 @@ public sealed class CanvasControl : Control
             DisegnaEntita(e.Graphics, strumentoPreview!.EntitaAnteprima!);
             DisegnaEvidenziazione(e.Graphics, strumentoPreview.EntitaAnteprima!);
         }
-        else if (entitaSelezionata is not null)
+        else if (controller.EntitaSelezionata is { } selezionata)
         {
-            DisegnaEvidenziazione(e.Graphics, entitaSelezionata);
+            DisegnaEvidenziazione(e.Graphics, selezionata);
         }
 
         strumentoAttivo?.DrawPreview(e.Graphics, coordinate => WorldToScreen(coordinate.X, coordinate.Y));
@@ -197,26 +180,13 @@ public sealed class CanvasControl : Control
         return new PosizionePuntatore(posizioneSchermo, ScreenToWorld(posizioneSchermo));
     }
 
-    private void SelezionaEntita(EntitaGeometrica? entita)
-    {
-        var avevaSelezione = entitaSelezionata is not null;
-        entitaSelezionata = entita;
-        Invalidate();
-
-        var haSelezione = entitaSelezionata is not null;
-        if (avevaSelezione != haSelezione)
-        {
-            SelectionAvailabilityChanged?.Invoke(haSelezione);
-        }
-    }
-
     private void CollegaEventiStrumento(IDrawingTool strumento)
     {
         strumento.StatusChanged += SegnalaStato;
 
         if (strumento is IEntityCreatingTool strumentoCreazione)
         {
-            strumentoCreazione.EntityCreated += AggiungiEntita;
+            strumentoCreazione.EntityCreated += controller.AggiungiEntita;
         }
 
         if (strumento is IPreviewDrawingTool strumentoAnteprima)
@@ -226,12 +196,12 @@ public sealed class CanvasControl : Control
 
         if (strumento is ISelectionTool strumentoSelezione)
         {
-            strumentoSelezione.SelectionChanged += SelezionaEntita;
+            strumentoSelezione.SelectionChanged += controller.Seleziona;
         }
 
         if (strumento is IEntityMovingTool strumentoSposta)
         {
-            strumentoSposta.MoveRequested += ApplicaSpostamento;
+            strumentoSposta.MoveRequested += controller.Sposta;
         }
 
         if (strumento is IMouseCaptureDrawingTool strumentoCattura)
@@ -246,7 +216,7 @@ public sealed class CanvasControl : Control
 
         if (strumento is IEntityCreatingTool strumentoCreazione)
         {
-            strumentoCreazione.EntityCreated -= AggiungiEntita;
+            strumentoCreazione.EntityCreated -= controller.AggiungiEntita;
         }
 
         if (strumento is IPreviewDrawingTool strumentoAnteprima)
@@ -256,12 +226,12 @@ public sealed class CanvasControl : Control
 
         if (strumento is ISelectionTool strumentoSelezione)
         {
-            strumentoSelezione.SelectionChanged -= SelezionaEntita;
+            strumentoSelezione.SelectionChanged -= controller.Seleziona;
         }
 
         if (strumento is IEntityMovingTool strumentoSposta)
         {
-            strumentoSposta.MoveRequested -= ApplicaSpostamento;
+            strumentoSposta.MoveRequested -= controller.Sposta;
         }
 
         if (strumento is IMouseCaptureDrawingTool strumentoCattura)
@@ -282,53 +252,11 @@ public sealed class CanvasControl : Control
         Capture = false;
     }
 
-    private void ApplicaSpostamento(
-        EntitaGeometrica entita,
-        double deltaX,
-        double deltaY)
+    private void AggiornaStrumentoSposta(EntitaGeometrica entita)
     {
-        if (!ReferenceEquals(entitaSelezionata, entita))
+        if (strumentoAttivo is IEntityMovingTool strumentoSposta)
         {
-            SegnalaStato("L'entità selezionata non è più disponibile; spostamento non applicato.");
-            return;
-        }
-
-        if (!documento.Entita.Any(presente => ReferenceEquals(presente, entita)))
-        {
-            SelezionaEntita(null);
-            SegnalaStato("L'entità selezionata non è più nel documento; selezione rimossa.");
-            return;
-        }
-
-        try
-        {
-            var sostituta = entita.CopiaTraslata(deltaX, deltaY);
-            documento.SostituisciEntita(entita.Id, sostituta);
-            entitaSelezionata = sostituta;
-
-            if (strumentoAttivo is IEntityMovingTool strumentoSposta)
-            {
-                strumentoSposta.AggiornaEntita(sostituta);
-            }
-
-            Invalidate();
-            SegnalaStato($"Spostata {sostituta.Nome}.");
-        }
-        catch (ArgumentException errore)
-        {
-            Invalidate();
-            SegnalaStato($"Spostamento non applicato: {errore.Message}");
-        }
-        catch (KeyNotFoundException errore)
-        {
-            if (ReferenceEquals(entitaSelezionata, entita)
-                && !documento.Entita.Any(presente => ReferenceEquals(presente, entita)))
-            {
-                SelezionaEntita(null);
-            }
-
-            Invalidate();
-            SegnalaStato($"Spostamento non applicato: {errore.Message}");
+            strumentoSposta.AggiornaEntita(entita);
         }
     }
 
@@ -435,13 +363,6 @@ public sealed class CanvasControl : Control
                 graphics.DrawPolygon(penna, vertici);
                 break;
         }
-    }
-
-    private void AggiungiEntita(EntitaGeometrica entita)
-    {
-        documento.AggiungiEntita(entita);
-        Invalidate();
-        SegnalaStato($"Aggiunta {entita.Nome}. Entità nel documento: {documento.ContaEntita()}.");
     }
 
     private void SegnalaStato(string messaggio)
