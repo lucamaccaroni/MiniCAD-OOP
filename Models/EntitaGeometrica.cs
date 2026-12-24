@@ -29,7 +29,16 @@ public abstract class EntitaGeometrica
 
     public Colore Colore { get; }
 
-    public Layer Layer { get; }
+    public Layer Layer { get; private set; }
+
+    // Il colore del layer, se presente, prevale su quello dell'entità
+    public Colore ColoreVisualizzato => Layer.Colore ?? Colore;
+
+    public void AssegnaLayer(Layer layer)
+    {
+        ArgumentNullException.ThrowIfNull(layer);
+        Layer = layer;
+    }
 
     public abstract EntitaGeometrica CopiaTraslata(double deltaX, double deltaY);
 

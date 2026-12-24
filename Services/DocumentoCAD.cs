@@ -17,7 +17,13 @@ public class DocumentoCAD
 
     public string Nome { get; }
 
+    private readonly List<Layer> layers = new();
+
+    public IReadOnlyList<Layer> Layers => layers;
+
     public IReadOnlyList<EntitaGeometrica> Entita => vistaEntita;
+    public IEnumerable<EntitaGeometrica> EntitaVisibili =>
+    entita.Where(e => e.Layer.Visibile);
 
     public void AggiungiEntita(EntitaGeometrica entita)
     {
@@ -29,6 +35,27 @@ public class DocumentoCAD
         }
 
         this.entita.Add(entita);
+        RegistraLayer(entita.Layer);
+    }
+
+    public Layer CreaLayer(string nome, Colore? colore = null)
+    {
+        var layer = new Layer(nome?.Trim()!, colore);
+        if (layers.Any(esistente => string.Equals(esistente.Nome, layer.Nome, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidOperationException($"Esiste già un layer di nome {layer.Nome}.");
+        }
+
+        layers.Add(layer);
+        return layer;
+    }
+
+    private void RegistraLayer(Layer layer)
+    {
+        if (!layers.Contains(layer))
+        {
+            layers.Add(layer);
+        }
     }
 
     public bool EliminaEntita(int id)
@@ -66,6 +93,7 @@ public class DocumentoCAD
         }
 
         entita[indice] = sostituta;
+        RegistraLayer(sostituta.Layer);
     }
 
     public EntitaGeometrica CercaEntita(int id)

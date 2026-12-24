@@ -1,0 +1,138 @@
+@startuml MiniCAD-Core
+
+title MiniCAD OOP - Core
+
+left to right direction
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam classFontSize 14
+skinparam classAttributeFontSize 12
+skinparam nodesep 24
+skinparam ranksep 28
+scale max 1100*760
+
+package "Modello geometrico" {
+    abstract class EntitaGeometrica {
+        + Id : int {readOnly}
+        + Nome : string {readOnly}
+        + Colore : Colore {readOnly}
+        + Layer : Layer {readOnly}
+        {abstract} + CopiaTraslata(deltaX : double, deltaY : double) : EntitaGeometrica
+        {abstract} + Descrizione() : string
+    }
+
+    class Punto {
+        + X : double {readOnly}
+        + Y : double {readOnly}
+        + CopiaTraslata(deltaX : double, deltaY : double) : Punto
+        + Distanza(altro : Punto) : double
+    }
+
+    class Linea {
+        + Inizio : Punto {readOnly}
+        + Fine : Punto {readOnly}
+        + CopiaTraslata(deltaX : double, deltaY : double) : Linea
+        + Lunghezza() : double
+    }
+
+    abstract class FiguraGeometrica {
+        + Vertici : IReadOnlyList~Punto~ {readOnly}
+        + CopiaTraslata(deltaX : double, deltaY : double) : FiguraGeometrica
+        {abstract} + Area() : double
+        {abstract} + Perimetro() : double
+        # CreaCopiaTraslata(verticiTraslati : IReadOnlyList~Punto~) : FiguraGeometrica
+    }
+
+    class Triangolo {
+        + Area() : double
+        + Perimetro() : double
+        # CreaCopiaTraslata(verticiTraslati : IReadOnlyList~Punto~) : FiguraGeometrica
+    }
+
+    class Rettangolo {
+        + Area() : double
+        + Perimetro() : double
+        # CreaCopiaTraslata(verticiTraslati : IReadOnlyList~Punto~) : FiguraGeometrica
+    }
+
+    class Quadrato {
+        + Area() : double
+        + Perimetro() : double
+        # CreaCopiaTraslata(verticiTraslati : IReadOnlyList~Punto~) : FiguraGeometrica
+    }
+}
+
+package "Documento e metadati" {
+    class DocumentoCAD {
+        + Nome : string {readOnly}
+        + Entita : IReadOnlyList~EntitaGeometrica~ {readOnly}
+        + AggiungiEntita(entita : EntitaGeometrica) : void
+        + EliminaEntita(id : int) : bool
+        + SostituisciEntita(id : int, sostituta : EntitaGeometrica) : void
+        + CercaEntita(id : int) : EntitaGeometrica
+        + ContaEntita() : int
+    }
+
+    class Layer {
+        + Nome : string {readOnly}
+        + Visibile : bool {readOnly}
+        + Attiva() : void
+        + Disattiva() : void
+    }
+
+    enum Colore {
+        Nero
+        Rosso
+        Verde
+        Blu
+        Giallo
+        Magenta
+        Ciano
+    }
+}
+
+EntitaGeometrica <|-- Punto
+EntitaGeometrica <|-- Linea
+EntitaGeometrica <|-- FiguraGeometrica
+FiguraGeometrica <|-- Triangolo
+FiguraGeometrica <|-- Rettangolo
+FiguraGeometrica <|-- Quadrato
+
+DocumentoCAD "1" --> "0..*" EntitaGeometrica : Entita
+Linea "0..*" --> "1" Punto : Inizio
+Linea "0..*" --> "1" Punto : Fine
+FiguraGeometrica "1" --> "*" Punto : Vertici
+EntitaGeometrica "*" --> "1" Layer
+EntitaGeometrica ..> Colore
+
+note right of Triangolo
+  3 vertici distinti e non allineati.
+end note
+
+note right of Rettangolo
+  4 vertici distinti, ordinati sul contorno;
+  angoli retti e lati opposti paralleli.
+end note
+
+note right of Quadrato
+  Vincoli del rettangolo e lati uguali
+  secondo la tolleranza relativa.
+end note
+
+note bottom of FiguraGeometrica
+  CopiaTraslata crea nuovi punti e delega la
+  ricostruzione alle sottoclassi, riapplicando
+  le validazioni dei costruttori.
+end note
+
+note bottom of DocumentoCAD
+  SostituisciEntita valida ID e presenza prima
+  di sostituire l'elemento nella stessa posizione.
+  Nessuna composizione: il documento conserva
+  riferimenti senza controllare il ciclo di vita.
+end note
+
+@enduml

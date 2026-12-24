@@ -2,32 +2,38 @@ namespace MiniCAD_OOP.Models;
 
 public class Layer
 {
-    private string nome;
-    private bool visibile;
-
-    public string Nome
+    public Layer(string nome, Colore? colore = null)
     {
-        get { return nome; }
+        ArgumentException.ThrowIfNullOrWhiteSpace(nome);
+        Nome = nome;
+        CambiaColore(colore);
+        Visibile = true;
     }
 
-    public bool Visibile
-    {
-        get { return visibile; }
-    }
+    public string Nome { get; }
 
-    public Layer(string nome)
-    {
-        this.nome = nome;
-        visibile = true;
-    }
+    public bool Visibile { get; private set; }
+
+    // null: ogni entità del layer mantiene il proprio colore
+    public Colore? Colore { get; private set; }
 
     public void Attiva()
     {
-        visibile = true;
+        Visibile = true;
     }
 
     public void Disattiva()
     {
-        visibile = false;
+        Visibile = false;
+    }
+
+    public void CambiaColore(Colore? colore)
+    {
+        if (colore is { } valore && !Enum.IsDefined(valore))
+        {
+            throw new ArgumentOutOfRangeException(nameof(colore), "Il colore specificato non è valido.");
+        }
+
+        Colore = colore;
     }
 }

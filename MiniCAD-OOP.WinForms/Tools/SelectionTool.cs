@@ -33,6 +33,10 @@ public sealed class SelectionTool : IDrawingTool, ISelectionTool
         for (var indice = documento.Entita.Count - 1; indice >= 0; indice--)
         {
             var entita = documento.Entita[indice];
+            if (!entita.Layer.Visibile)
+            {
+                continue;
+            }
             var distanzaQuadrata = DistanzaQuadrata(entita, posizione.Schermo);
             if (distanzaQuadrata <= TolleranzaPixel * TolleranzaPixel
                 && (selezionata is null || distanzaQuadrata < distanzaMinimaQuadrata))

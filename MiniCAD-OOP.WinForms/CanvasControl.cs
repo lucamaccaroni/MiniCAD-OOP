@@ -148,6 +148,16 @@ public sealed class CanvasControl : Control
         }
     }
 
+    public void AggiornaVisibilita()
+    {
+    if (entitaSelezionata is not null && !entitaSelezionata.Layer.Visibile)
+    {
+        SelezionaEntita(null);
+    }
+
+    Invalidate();
+    }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
@@ -159,7 +169,7 @@ public sealed class CanvasControl : Control
 
         var strumentoPreview = strumentoAttivo as IEntityPreviewTool;
         var mostraPreview = strumentoPreview?.EntitaAnteprima is not null;
-        foreach (var entita in documento.Entita)
+        foreach (var entita in documento.EntitaVisibili)
         {
             if (mostraPreview && ReferenceEquals(entita, strumentoPreview!.EntitaDaSpostare))
             {
@@ -366,7 +376,7 @@ public sealed class CanvasControl : Control
 
     private void DisegnaEntita(Graphics graphics, EntitaGeometrica entita)
     {
-        var colore = ConvertiColore(entita.Colore);
+        var colore = ConvertiColore(entita.ColoreVisualizzato);
         using var penna = new Pen(colore, 2);
         using var pennello = new SolidBrush(colore);
 

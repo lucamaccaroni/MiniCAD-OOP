@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="Models\**\*.cs;Services\**\*.cs;Core\**\*.cs;MiniCAD-OOP.WinForms\**\*.cs" />
+    <Compile Remove="Models\**\*.cs;Services\**\*.cs;Core\**\*.cs;MiniCAD-OOP.WinForms\**\*.cs;MiniCAD-OOP.Core.Tests\**\*.cs;MiniCAD-OOP.WinForms.Tests\**\*.cs;Tests\**\*.cs" />
     <ProjectReference Include="Core\MiniCAD-OOP.Core.csproj" />
   </ItemGroup>
 

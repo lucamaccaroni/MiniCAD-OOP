@@ -16,9 +16,15 @@ public sealed class DrawingToolContext
         Colore = colore;
     }
 
-    public Layer Layer { get; }
+    public Layer Layer { get; private set; }
 
     public Colore Colore { get; }
+
+    public void ImpostaLayer(Layer layer)
+    {
+        ArgumentNullException.ThrowIfNull(layer);
+        Layer = layer;
+    }
 
     public int GeneraId()
     {
