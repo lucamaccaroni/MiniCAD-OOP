@@ -1,12 +1,11 @@
-using MiniCAD_OOP.Models;
-using MiniCAD_OOP.Services;
+using MiniCAD_OOP.Services.Contracts;
 using MiniCAD_OOP.WinForms.Tools;
 
 namespace MiniCAD_OOP.WinForms;
 
 internal sealed class MainForm : Form
 {
-    private readonly EditorController controller;
+    private readonly IEditorController controller;
     private readonly BarraLayer barraLayer;
     private readonly CanvasControl canvas;
     private readonly ToolStripButton puntoButton;
@@ -17,6 +16,7 @@ internal sealed class MainForm : Form
     private readonly ToolStripButton selezioneButton;
     private readonly ToolStripButton spostaButton;
     private readonly ToolStripButton eliminaButton;
+    private readonly ToolStripButton[] pulsantiCreazione;
     private readonly ToolStripStatusLabel statoLabel;
     private readonly PointTool strumentoPunto;
     private readonly LineTool strumentoLinea;
@@ -24,42 +24,46 @@ internal sealed class MainForm : Form
     private readonly SquareTool strumentoQuadrato;
     private readonly TriangleTool strumentoTriangolo;
     private readonly SelectionTool strumentoSelezione;
+    private bool strumentoSelezioneAttivo;
 
-    public MainForm()
+    public MainForm(IEditorController controller)
     {
+        ArgumentNullException.ThrowIfNull(controller);
+        this.controller = controller;
+
         Text = "MiniCAD-OOP";
         StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(1100, 700);
 
-        controller = new EditorController(CreaDocumentoDimostrativo());
-
-        var contesto = new DrawingToolContext(controller.GeneraId, () => controller.LayerCorrente);
-        strumentoPunto = new PointTool(contesto);
-        strumentoLinea = new LineTool(contesto);
-        strumentoRettangolo = new RectangleTool(contesto);
-        strumentoQuadrato = new SquareTool(contesto);
-        strumentoTriangolo = new TriangleTool(contesto);
+        strumentoPunto = new PointTool(controller);
+        strumentoLinea = new LineTool(controller);
+        strumentoRettangolo = new RectangleTool(controller);
+        strumentoQuadrato = new SquareTool(controller);
+        strumentoTriangolo = new TriangleTool(controller);
 
         statoLabel = new ToolStripStatusLabel("Pronto.");
         canvas = new CanvasControl(controller);
         canvas.StatusChanged += messaggio => statoLabel.Text = messaggio;
         strumentoSelezione = new SelectionTool(
-            controller.Documento,
+            controller,
             coordinate => canvas.WorldToScreen(coordinate.X, coordinate.Y));
 
         selezioneButton = new ToolStripButton("Selezione") { CheckOnClick = false };
         spostaButton = new ToolStripButton("Sposta") { Enabled = false };
         eliminaButton = new ToolStripButton("Elimina") { Enabled = false };
-        controller.DisponibilitaSelezioneCambiata += disponibile =>
-        {
-            eliminaButton.Enabled = disponibile;
-            spostaButton.Enabled = disponibile;
-        };
         puntoButton = new ToolStripButton("Punto") { CheckOnClick = false };
         lineaButton = new ToolStripButton("Linea") { CheckOnClick = false };
         rettangoloButton = new ToolStripButton("Rettangolo") { CheckOnClick = false };
         quadratoButton = new ToolStripButton("Quadrato") { CheckOnClick = false };
         triangoloButton = new ToolStripButton("Triangolo") { CheckOnClick = false };
+        pulsantiCreazione = new[]
+        {
+            puntoButton,
+            lineaButton,
+            rettangoloButton,
+            quadratoButton,
+            triangoloButton
+        };
 
         selezioneButton.Click += (_, _) => AttivaStrumentoSelezione();
         spostaButton.Click += (_, _) => AttivaStrumentoSposta();
@@ -88,22 +92,7 @@ internal sealed class MainForm : Form
             triangoloButton
         });
 
-        var pulsantiCreazione = new[] { puntoButton, lineaButton, rettangoloButton, quadratoButton, triangoloButton };
         barraLayer = new BarraLayer(controller);
-        controller.LayerCambiati += () =>
-        {
-            // Sul layer corrente nascosto non si possono creare entità
-            var visibile = controller.LayerCorrente.Visibile;
-            foreach (var pulsante in pulsantiCreazione)
-            {
-                pulsante.Enabled = visibile;
-            }
-
-            if (!visibile)
-            {
-                AttivaStrumentoSelezione();
-            }
-        };
 
         var barraStato = new StatusStrip { Dock = DockStyle.Bottom };
         barraStato.Items.Add(statoLabel);
@@ -113,7 +102,14 @@ internal sealed class MainForm : Form
         Controls.Add(barraLayer);
         Controls.Add(barraStrumenti);
 
-        AttivaStrumentoPunto();
+        controller.StatoCambiato += AggiornaStato;
+
+        var snapshotIniziale = controller.GetSnapshot();
+        AggiornaStato(snapshotIniziale);
+        if (LayerCorrenteVisibile(snapshotIniziale))
+        {
+            AttivaStrumentoPunto();
+        }
     }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -139,71 +135,66 @@ internal sealed class MainForm : Form
         return base.ProcessCmdKey(ref msg, keyData);
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        try
+        {
+            if (disposing)
+            {
+                controller.StatoCambiato -= AggiornaStato;
+            }
+        }
+        finally
+        {
+            base.Dispose(disposing);
+        }
+    }
+
+    private void AggiornaStato(EditorSnapshot snapshot)
+    {
+        var haSelezione = snapshot.IdEntitaSelezionata != null;
+        eliminaButton.Enabled = haSelezione;
+        spostaButton.Enabled = haSelezione;
+
+        var layerVisibile = LayerCorrenteVisibile(snapshot);
+        foreach (var pulsante in pulsantiCreazione)
+        {
+            pulsante.Enabled = layerVisibile;
+        }
+
+        if (!layerVisibile && !strumentoSelezioneAttivo)
+        {
+            AttivaStrumentoSelezione();
+        }
+    }
+
+    private static bool LayerCorrenteVisibile(EditorSnapshot snapshot)
+    {
+        if (snapshot.NomeLayerCorrente is not { } nome)
+        {
+            return false;
+        }
+
+        foreach (var layer in snapshot.Layers)
+        {
+            if (string.Equals(layer.Nome, nome, StringComparison.OrdinalIgnoreCase))
+            {
+                return layer.Visibile;
+            }
+        }
+
+        return false;
+    }
+
     private void EliminaEntitaSelezionata()
     {
         canvas.EliminaEntitaSelezionata();
     }
 
-    private static DocumentoCAD CreaDocumentoDimostrativo()
-    {
-        var layer = new Layer("Principale");
-        var documento = new DocumentoCAD("Disegno dimostrativo");
-
-        var puntoInizio = new Punto(1, "Inizio", Colore.Blu, layer, -6, 0);
-        var puntoFine = new Punto(2, "Fine", Colore.Blu, layer, -3, 4);
-        var puntoRiferimento = new Punto(3, "Riferimento", Colore.Verde, layer, -4, 1);
-        var linea = new Linea(4, "Segmento", Colore.Rosso, layer, puntoInizio, puntoFine);
-        var layerFigure = new Layer("Figure");
-        var triangolo = new Triangolo(
-            5,
-            "Triangolo",
-            Colore.Giallo,
-            layerFigure,
-            new[]
-            {
-                new Punto(101, "Vertice T1", Colore.Giallo, layerFigure, 0, 0),
-                new Punto(102, "Vertice T2", Colore.Giallo, layerFigure, 4, 0),
-                new Punto(103, "Vertice T3", Colore.Giallo, layerFigure, 0, 3)
-            });
-        var rettangolo = new Rettangolo(
-            6,
-            "Rettangolo",
-            Colore.Ciano,
-            layerFigure,
-            new[]
-            {
-                new Punto(201, "Vertice R1", Colore.Ciano, layerFigure, 7, 0),
-                new Punto(202, "Vertice R2", Colore.Ciano, layerFigure, 13, 0),
-                new Punto(203, "Vertice R3", Colore.Ciano, layerFigure, 13, 3),
-                new Punto(204, "Vertice R4", Colore.Ciano, layerFigure, 7, 3)
-            });
-        var quadrato = new Quadrato(
-            7,
-            "Quadrato",
-            Colore.Magenta,
-            layerFigure,
-            new[]
-            {
-                new Punto(301, "Vertice Q1", Colore.Magenta, layerFigure, 16, 0),
-                new Punto(302, "Vertice Q2", Colore.Magenta, layerFigure, 18, 0),
-                new Punto(303, "Vertice Q3", Colore.Magenta, layerFigure, 18, 2),
-                new Punto(304, "Vertice Q4", Colore.Magenta, layerFigure, 16, 2)
-            });
-
-        documento.AggiungiEntita(puntoInizio);
-        documento.AggiungiEntita(puntoFine);
-        documento.AggiungiEntita(puntoRiferimento);
-        documento.AggiungiEntita(linea);
-        documento.AggiungiEntita(triangolo);
-        documento.AggiungiEntita(rettangolo);
-        documento.AggiungiEntita(quadrato);
-
-        return documento;
-    }
-
     private void AttivaStrumentoPunto()
     {
         canvas.UsaStrumento(strumentoPunto);
+        strumentoSelezioneAttivo = false;
         selezioneButton.Checked = false;
         spostaButton.Checked = false;
         puntoButton.Checked = true;
@@ -216,6 +207,7 @@ internal sealed class MainForm : Form
     private void AttivaStrumentoLinea()
     {
         canvas.UsaStrumento(strumentoLinea);
+        strumentoSelezioneAttivo = false;
         selezioneButton.Checked = false;
         spostaButton.Checked = false;
         puntoButton.Checked = false;
@@ -228,6 +220,7 @@ internal sealed class MainForm : Form
     private void AttivaStrumentoRettangolo()
     {
         canvas.UsaStrumento(strumentoRettangolo);
+        strumentoSelezioneAttivo = false;
         selezioneButton.Checked = false;
         spostaButton.Checked = false;
         puntoButton.Checked = false;
@@ -240,6 +233,7 @@ internal sealed class MainForm : Form
     private void AttivaStrumentoQuadrato()
     {
         canvas.UsaStrumento(strumentoQuadrato);
+        strumentoSelezioneAttivo = false;
         selezioneButton.Checked = false;
         spostaButton.Checked = false;
         puntoButton.Checked = false;
@@ -252,6 +246,7 @@ internal sealed class MainForm : Form
     private void AttivaStrumentoTriangolo()
     {
         canvas.UsaStrumento(strumentoTriangolo);
+        strumentoSelezioneAttivo = false;
         selezioneButton.Checked = false;
         spostaButton.Checked = false;
         puntoButton.Checked = false;
@@ -263,7 +258,13 @@ internal sealed class MainForm : Form
 
     private void AttivaStrumentoSelezione()
     {
+        if (strumentoSelezioneAttivo)
+        {
+            return;
+        }
+
         canvas.UsaStrumento(strumentoSelezione);
+        strumentoSelezioneAttivo = true;
         selezioneButton.Checked = true;
         spostaButton.Checked = false;
         puntoButton.Checked = false;
@@ -275,12 +276,13 @@ internal sealed class MainForm : Form
 
     private void AttivaStrumentoSposta()
     {
-        if (canvas.EntitaSelezionata is not { } entita)
+        if (canvas.EntitaSelezionata is null)
         {
             return;
         }
 
-        canvas.UsaStrumento(new MoveTool(entita));
+        canvas.UsaStrumento(new MoveTool(controller));
+        strumentoSelezioneAttivo = false;
         selezioneButton.Checked = false;
         spostaButton.Checked = true;
         puntoButton.Checked = false;

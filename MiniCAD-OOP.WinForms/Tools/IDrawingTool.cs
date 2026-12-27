@@ -1,5 +1,6 @@
 using System.Drawing;
 using MiniCAD_OOP.Models;
+using MiniCAD_OOP.Services.Contracts;
 
 namespace MiniCAD_OOP.WinForms.Tools;
 
@@ -24,6 +25,8 @@ public interface IEntityCreatingTool
 public interface IPreviewDrawingTool
 {
     event Action? PreviewChanged;
+
+    EntitaViewData? EntitaAnteprima => null;
 }
 
 public interface ISelectionTool

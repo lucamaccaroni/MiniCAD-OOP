@@ -1,5 +1,4 @@
-using MiniCAD_OOP.Models;
-using MiniCAD_OOP.Services;
+using MiniCAD_OOP.Services.Contracts;
 using MiniCAD_OOP.WinForms.Tools;
 using DrawingColor = System.Drawing.Color;
 using DrawingPointF = System.Drawing.PointF;
@@ -10,22 +9,21 @@ public sealed class CanvasControl : Control
 {
     private const float MargineVista = 40;
     private const int SpaziaturaGriglia = 1;
-    private readonly EditorController controller;
+    private const float RaggioPunto = 4;
+    private const float RaggioEvidenziazionePunto = 7;
+
+    private readonly IEditorController controller;
+    private EditorSnapshot snapshot;
     private IDrawingTool? strumentoAttivo;
     private bool catturaMouseAttiva;
 
-    public CanvasControl(DocumentoCAD documento)
-        : this(new EditorController(documento))
-    {
-    }
-
-    public CanvasControl(EditorController controller)
+    public CanvasControl(IEditorController controller)
     {
         ArgumentNullException.ThrowIfNull(controller);
         this.controller = controller;
-        controller.Modificato += Invalidate;
+        snapshot = NormalizzaSnapshot(controller.GetSnapshot());
+        controller.StatoCambiato += AggiornaSnapshot;
         controller.Messaggio += SegnalaStato;
-        controller.EntitaSpostata += AggiornaStrumentoSposta;
 
         BackColor = DrawingColor.White;
         DoubleBuffered = true;
@@ -36,19 +34,30 @@ public sealed class CanvasControl : Control
 
     public event Action<string>? StatusChanged;
 
-    public bool HaSelezione => controller.EntitaSelezionata is not null;
+    public bool HaSelezione => EntitaSelezionata is not null;
 
-    public EntitaGeometrica? EntitaSelezionata => controller.EntitaSelezionata;
+    public EntitaViewData? EntitaSelezionata
+    {
+        get
+        {
+            if (snapshot.IdEntitaSelezionata is not { } idSelezionato)
+            {
+                return null;
+            }
+
+            return snapshot.EntitaVisibili
+                .FirstOrDefault(entita => entita.Id == idSelezionato);
+        }
+    }
 
     public bool EliminaEntitaSelezionata()
     {
         // Lo strumento va fermato prima di eliminare l'entità che sta spostando
-        if (strumentoAttivo is IEntityMovingTool strumentoSposta
-            && controller.EntitaSelezionata is { } entita
-            && ReferenceEquals(strumentoSposta.EntitaDaSpostare, entita))
+        if (snapshot.IdEntitaSelezionata is { } idSelezionato
+            && strumentoAttivo is IPreviewDrawingTool { EntitaAnteprima: { } anteprima }
+            && anteprima.Id == idSelezionato)
         {
             strumentoAttivo.Cancel();
-            strumentoSposta.AggiornaEntita(null);
         }
 
         return controller.EliminaSelezionata();
@@ -102,6 +111,42 @@ public sealed class CanvasControl : Control
         strumentoAttivo?.Cancel();
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        try
+        {
+            if (disposing)
+            {
+                var strumento = strumentoAttivo;
+                try
+                {
+                    if (strumento is not null)
+                    {
+                        try
+                        {
+                            strumento.Cancel();
+                        }
+                        finally
+                        {
+                            ScollegaEventiStrumento(strumento);
+                            strumentoAttivo = null;
+                        }
+                    }
+                }
+                finally
+                {
+                    RilasciaCatturaMouse();
+                    controller.StatoCambiato -= AggiornaSnapshot;
+                    controller.Messaggio -= SegnalaStato;
+                }
+            }
+        }
+        finally
+        {
+            base.Dispose(disposing);
+        }
+    }
+
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
@@ -150,11 +195,11 @@ public sealed class CanvasControl : Control
         DisegnaGriglia(e.Graphics);
         DisegnaAssi(e.Graphics);
 
-        var strumentoPreview = strumentoAttivo as IEntityPreviewTool;
-        var mostraPreview = strumentoPreview?.EntitaAnteprima is not null;
-        foreach (var entita in controller.Documento.EntitaVisibili)
+        var stato = snapshot;
+        var anteprima = (strumentoAttivo as IPreviewDrawingTool)?.EntitaAnteprima;
+        foreach (var entita in stato.EntitaVisibili)
         {
-            if (mostraPreview && ReferenceEquals(entita, strumentoPreview!.EntitaDaSpostare))
+            if (anteprima is not null && anteprima.Id == entita.Id)
             {
                 continue;
             }
@@ -162,17 +207,24 @@ public sealed class CanvasControl : Control
             DisegnaEntita(e.Graphics, entita);
         }
 
-        if (mostraPreview)
+        if (anteprima is not null
+            && stato.IdEntitaSelezionata == anteprima.Id)
         {
-            DisegnaEntita(e.Graphics, strumentoPreview!.EntitaAnteprima!);
-            DisegnaEvidenziazione(e.Graphics, strumentoPreview.EntitaAnteprima!);
+            DisegnaEvidenziazione(e.Graphics, anteprima);
         }
-        else if (controller.EntitaSelezionata is { } selezionata)
+        else if (stato.IdEntitaSelezionata is { } idSelezionato)
         {
-            DisegnaEvidenziazione(e.Graphics, selezionata);
+            var selezionata = stato.EntitaVisibili
+                .FirstOrDefault(entita => entita.Id == idSelezionato);
+            if (selezionata is not null)
+            {
+                DisegnaEvidenziazione(e.Graphics, selezionata);
+            }
         }
 
-        strumentoAttivo?.DrawPreview(e.Graphics, coordinate => WorldToScreen(coordinate.X, coordinate.Y));
+        strumentoAttivo?.DrawPreview(
+            e.Graphics,
+            coordinate => WorldToScreen(coordinate.X, coordinate.Y));
     }
 
     private PosizionePuntatore CreaPosizionePuntatore(Point posizioneSchermo)
@@ -180,28 +232,28 @@ public sealed class CanvasControl : Control
         return new PosizionePuntatore(posizioneSchermo, ScreenToWorld(posizioneSchermo));
     }
 
+    private void AggiornaSnapshot(EditorSnapshot nuovoSnapshot)
+    {
+        snapshot = NormalizzaSnapshot(nuovoSnapshot);
+        Invalidate();
+    }
+
+    private static EditorSnapshot NormalizzaSnapshot(EditorSnapshot? snapshot)
+    {
+        return snapshot ?? new EditorSnapshot(
+            Array.Empty<EntitaViewData>(),
+            Array.Empty<LayerViewData>(),
+            null,
+            null);
+    }
+
     private void CollegaEventiStrumento(IDrawingTool strumento)
     {
         strumento.StatusChanged += SegnalaStato;
 
-        if (strumento is IEntityCreatingTool strumentoCreazione)
-        {
-            strumentoCreazione.EntityCreated += controller.AggiungiEntita;
-        }
-
         if (strumento is IPreviewDrawingTool strumentoAnteprima)
         {
             strumentoAnteprima.PreviewChanged += Invalidate;
-        }
-
-        if (strumento is ISelectionTool strumentoSelezione)
-        {
-            strumentoSelezione.SelectionChanged += controller.Seleziona;
-        }
-
-        if (strumento is IEntityMovingTool strumentoSposta)
-        {
-            strumentoSposta.MoveRequested += controller.Sposta;
         }
 
         if (strumento is IMouseCaptureDrawingTool strumentoCattura)
@@ -214,24 +266,9 @@ public sealed class CanvasControl : Control
     {
         strumento.StatusChanged -= SegnalaStato;
 
-        if (strumento is IEntityCreatingTool strumentoCreazione)
-        {
-            strumentoCreazione.EntityCreated -= controller.AggiungiEntita;
-        }
-
         if (strumento is IPreviewDrawingTool strumentoAnteprima)
         {
             strumentoAnteprima.PreviewChanged -= Invalidate;
-        }
-
-        if (strumento is ISelectionTool strumentoSelezione)
-        {
-            strumentoSelezione.SelectionChanged -= controller.Seleziona;
-        }
-
-        if (strumento is IEntityMovingTool strumentoSposta)
-        {
-            strumentoSposta.MoveRequested -= controller.Sposta;
         }
 
         if (strumento is IMouseCaptureDrawingTool strumentoCattura)
@@ -250,14 +287,6 @@ public sealed class CanvasControl : Control
     {
         catturaMouseAttiva = false;
         Capture = false;
-    }
-
-    private void AggiornaStrumentoSposta(EntitaGeometrica entita)
-    {
-        if (strumentoAttivo is IEntityMovingTool strumentoSposta)
-        {
-            strumentoSposta.AggiornaEntita(entita);
-        }
     }
 
     private float CalcolaScala()
@@ -302,67 +331,170 @@ public sealed class CanvasControl : Control
         graphics.DrawLine(penna, origine.X, 0, origine.X, ClientSize.Height);
     }
 
-    private void DisegnaEntita(Graphics graphics, EntitaGeometrica entita)
+    private void DisegnaEntita(Graphics graphics, EntitaViewData? entita)
     {
-        var colore = ConvertiColore(entita.ColoreVisualizzato);
-        using var penna = new Pen(colore, 2);
-        using var pennello = new SolidBrush(colore);
-
-        switch (entita)
+        if (entita is null)
         {
-            case Punto punto:
-                DisegnaPunto(graphics, punto, pennello);
-                break;
-            case Linea linea:
-                graphics.DrawLine(
-                    penna,
-                    ToPointF(linea.Inizio.X, linea.Inizio.Y),
-                    ToPointF(linea.Fine.X, linea.Fine.Y));
-                break;
-            case FiguraGeometrica figura:
-                var vertici = figura.Vertici
-                    .Select(punto => ToPointF(punto.X, punto.Y))
-                    .ToArray();
+            return;
+        }
+
+        var colore = DrawingColor.FromArgb(entita.ColoreArgb);
+        try
+        {
+            if (entita.Tipo == "Punto")
+            {
+                if (entita.Vertici.Count < 1
+                    || !ProvaProietta(entita.Vertici[0], out var centro))
+                {
+                    return;
+                }
+
+                using var pennello = new SolidBrush(colore);
+                DisegnaPunto(graphics, centro, pennello);
+                return;
+            }
+
+            if (entita.Tipo == "Linea")
+            {
+                if (entita.Vertici.Count < 2
+                    || !ProvaProietta(entita.Vertici[0], out var inizio)
+                    || !ProvaProietta(entita.Vertici[1], out var fine))
+                {
+                    return;
+                }
+
+                using var penna = new Pen(colore, 2);
+                graphics.DrawLine(penna, inizio, fine);
+                return;
+            }
+
+            if (entita.Tipo is "Triangolo" or "Rettangolo" or "Quadrato")
+            {
+                if (!ProvaProiettaPoligono(entita, out var vertici))
+                {
+                    return;
+                }
+
+                using var penna = new Pen(colore, 2);
                 graphics.DrawPolygon(penna, vertici);
-                break;
+            }
+        }
+        catch (ArgumentException)
+        {
+        }
+        catch (OverflowException)
+        {
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
         }
     }
 
-    private void DisegnaPunto(Graphics graphics, Punto punto, Brush pennello)
+    private static void DisegnaPunto(Graphics graphics, DrawingPointF centro, Brush pennello)
     {
-        const float raggio = 4;
-        var centro = ToPointF(punto.X, punto.Y);
         graphics.FillEllipse(
             pennello,
-            centro.X - raggio,
-            centro.Y - raggio,
-            raggio * 2,
-            raggio * 2);
+            centro.X - RaggioPunto,
+            centro.Y - RaggioPunto,
+            RaggioPunto * 2,
+            RaggioPunto * 2);
     }
 
-    private void DisegnaEvidenziazione(Graphics graphics, EntitaGeometrica entita)
+    private void DisegnaEvidenziazione(Graphics graphics, EntitaViewData? entita)
     {
-        using var penna = new Pen(DrawingColor.DodgerBlue, 3);
-
-        switch (entita)
+        if (entita is null)
         {
-            case Punto punto:
-                var centro = ToPointF(punto.X, punto.Y);
-                graphics.DrawEllipse(penna, centro.X - 7, centro.Y - 7, 14, 14);
-                break;
-            case Linea linea:
-                graphics.DrawLine(
-                    penna,
-                    ToPointF(linea.Inizio.X, linea.Inizio.Y),
-                    ToPointF(linea.Fine.X, linea.Fine.Y));
-                break;
-            case FiguraGeometrica figura:
-                var vertici = figura.Vertici
-                    .Select(vertice => ToPointF(vertice.X, vertice.Y))
-                    .ToArray();
-                graphics.DrawPolygon(penna, vertici);
-                break;
+            return;
         }
+
+        try
+        {
+            using var penna = new Pen(DrawingColor.DodgerBlue, 3);
+
+            if (entita.Tipo == "Punto")
+            {
+                if (entita.Vertici.Count < 1
+                    || !ProvaProietta(entita.Vertici[0], out var centro))
+                {
+                    return;
+                }
+
+                graphics.DrawEllipse(
+                    penna,
+                    centro.X - RaggioEvidenziazionePunto,
+                    centro.Y - RaggioEvidenziazionePunto,
+                    RaggioEvidenziazionePunto * 2,
+                    RaggioEvidenziazionePunto * 2);
+                return;
+            }
+
+            if (entita.Tipo == "Linea")
+            {
+                if (entita.Vertici.Count < 2
+                    || !ProvaProietta(entita.Vertici[0], out var inizio)
+                    || !ProvaProietta(entita.Vertici[1], out var fine))
+                {
+                    return;
+                }
+
+                graphics.DrawLine(penna, inizio, fine);
+                return;
+            }
+
+            if (entita.Tipo is "Triangolo" or "Rettangolo" or "Quadrato")
+            {
+                if (!ProvaProiettaPoligono(entita, out var vertici))
+                {
+                    return;
+                }
+
+                graphics.DrawPolygon(penna, vertici);
+            }
+        }
+        catch (ArgumentException)
+        {
+        }
+        catch (OverflowException)
+        {
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+        }
+    }
+
+    private bool ProvaProiettaPoligono(
+        EntitaViewData entita,
+        out DrawingPointF[] vertici)
+    {
+        vertici = Array.Empty<DrawingPointF>();
+        if (entita.Vertici.Count < 3)
+        {
+            return false;
+        }
+
+        var risultato = new DrawingPointF[entita.Vertici.Count];
+        for (var indice = 0; indice < risultato.Length; indice++)
+        {
+            if (!ProvaProietta(entita.Vertici[indice], out risultato[indice]))
+            {
+                return false;
+            }
+        }
+
+        vertici = risultato;
+        return true;
+    }
+
+    private bool ProvaProietta(Coordinate2D vertice, out DrawingPointF punto)
+    {
+        punto = default;
+        if (!double.IsFinite(vertice.X) || !double.IsFinite(vertice.Y))
+        {
+            return false;
+        }
+
+        punto = ToPointF(vertice.X, vertice.Y);
+        return float.IsFinite(punto.X) && float.IsFinite(punto.Y);
     }
 
     private void SegnalaStato(string messaggio)
@@ -373,20 +505,5 @@ public sealed class CanvasControl : Control
     private DrawingPointF ToPointF(double x, double y)
     {
         return WorldToScreen(x, y);
-    }
-
-    private static DrawingColor ConvertiColore(Colore colore)
-    {
-        return colore switch
-        {
-            Colore.Nero => DrawingColor.Black,
-            Colore.Rosso => DrawingColor.Red,
-            Colore.Verde => DrawingColor.Green,
-            Colore.Blu => DrawingColor.Blue,
-            Colore.Giallo => DrawingColor.Gold,
-            Colore.Magenta => DrawingColor.Magenta,
-            Colore.Ciano => DrawingColor.Cyan,
-            _ => throw new ArgumentOutOfRangeException(nameof(colore), "Il colore non è supportato.")
-        };
     }
 }

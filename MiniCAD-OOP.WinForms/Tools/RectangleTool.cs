@@ -1,24 +1,22 @@
 using System.Drawing.Drawing2D;
-using MiniCAD_OOP.Models;
+using MiniCAD_OOP.Services.Contracts;
 
 namespace MiniCAD_OOP.WinForms.Tools;
 
-public sealed class RectangleTool : IDrawingTool, IEntityCreatingTool, IPreviewDrawingTool
+public sealed class RectangleTool : IDrawingTool, IPreviewDrawingTool
 {
     private const double DistanzaMinimaMondo = 0.1;
 
-    private readonly DrawingToolContext context;
+    private readonly IEditorController controller;
     private CoordinateMondo? inizio;
     private CoordinateMondo anteprima;
     private bool erroreDimensioniSegnalato;
 
-    public RectangleTool(DrawingToolContext context)
+    public RectangleTool(IEditorController controller)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        this.context = context;
+        ArgumentNullException.ThrowIfNull(controller);
+        this.controller = controller;
     }
-
-    public event Action<EntitaGeometrica>? EntityCreated;
 
     public event Action? PreviewChanged;
 
@@ -49,46 +47,46 @@ public sealed class RectangleTool : IDrawingTool, IEntityCreatingTool, IPreviewD
             return;
         }
 
+        var anteprimaCambiata = anteprima.X != coordinateMondo.X
+            || anteprima.Y != coordinateMondo.Y;
+        anteprima = coordinateMondo;
+        erroreDimensioniSegnalato = false;
+
         var minimoX = Math.Min(inizio.Value.X, coordinateMondo.X);
         var massimoX = Math.Max(inizio.Value.X, coordinateMondo.X);
         var minimoY = Math.Min(inizio.Value.Y, coordinateMondo.Y);
         var massimoY = Math.Max(inizio.Value.Y, coordinateMondo.Y);
+        var vertici = new[]
+        {
+            new Coordinate2D(minimoX, minimoY),
+            new Coordinate2D(massimoX, minimoY),
+            new Coordinate2D(massimoX, massimoY),
+            new Coordinate2D(minimoX, massimoY)
+        };
 
+        var creato = false;
         try
         {
-            var verticeInferioreSinistro = CreaVertice(minimoX, minimoY);
-            var verticeInferioreDestro = CreaVertice(massimoX, minimoY);
-            var verticeSuperioreDestro = CreaVertice(massimoX, massimoY);
-            var verticeSuperioreSinistro = CreaVertice(minimoX, massimoY);
-            var idRettangolo = context.GeneraId();
-            var rettangolo = new Rettangolo(
-                idRettangolo,
-                $"Rettangolo {idRettangolo}",
-                context.Colore,
-                context.Layer,
-                new[]
-                {
-                    verticeInferioreSinistro,
-                    verticeInferioreDestro,
-                    verticeSuperioreDestro,
-                    verticeSuperioreSinistro
-                });
+            creato = controller.CreaRettangolo(vertici);
+            if (creato)
+            {
+                inizio = null;
+                anteprima = default;
+                erroreDimensioniSegnalato = false;
+                PreviewChanged?.Invoke();
+                StatusChanged?.Invoke("Rettangolo creato.");
+                return;
+            }
+        }
+        finally
+        {
+            if (!creato && anteprimaCambiata)
+            {
+                PreviewChanged?.Invoke();
+            }
+        }
 
-            inizio = null;
-            anteprima = default;
-            erroreDimensioniSegnalato = false;
-            PreviewChanged?.Invoke();
-            EntityCreated?.Invoke(rettangolo);
-            StatusChanged?.Invoke($"Creato {rettangolo.Nome}.");
-        }
-        catch (ArgumentException errore)
-        {
-            StatusChanged?.Invoke($"Rettangolo non valido: {errore.Message}");
-        }
-        catch (InvalidOperationException errore)
-        {
-            StatusChanged?.Invoke($"Rettangolo non creato: {errore.Message}");
-        }
+        StatusChanged?.Invoke("Creazione rettangolo non riuscita.");
     }
 
     public void OnMouseMove(PosizionePuntatore posizione)
@@ -151,18 +149,6 @@ public sealed class RectangleTool : IDrawingTool, IEntityCreatingTool, IPreviewD
         erroreDimensioniSegnalato = false;
         PreviewChanged?.Invoke();
         StatusChanged?.Invoke("Disegno del rettangolo annullato.");
-    }
-
-    private Punto CreaVertice(double x, double y)
-    {
-        var id = context.GeneraId();
-        return new Punto(
-            id,
-            $"Vertice rettangolo {id}",
-            context.Colore,
-            context.Layer,
-            x,
-            y);
     }
 
     private static bool DimensioniValide(CoordinateMondo primo, CoordinateMondo secondo)

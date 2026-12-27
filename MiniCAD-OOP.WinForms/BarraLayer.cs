@@ -1,30 +1,42 @@
-using MiniCAD_OOP.Models;
-using MiniCAD_OOP.Services;
+using MiniCAD_OOP.Services.Contracts;
 
 namespace MiniCAD_OOP.WinForms;
 
 internal sealed class BarraLayer : ToolStrip
 {
-    private const string ColoreOggetto = "Dall'oggetto";
+    private const string TestoDallOggetto = "Dall'oggetto";
 
-    private readonly EditorController controller;
+    private static readonly (string Nome, int? Argb)[] OpzioniColore =
+    {
+        (TestoDallOggetto, null),
+        ("Nero", unchecked((int)0xFF000000)),
+        ("Rosso", unchecked((int)0xFFFF0000)),
+        ("Verde", unchecked((int)0xFF008000)),
+        ("Blu", unchecked((int)0xFF0000FF)),
+        ("Giallo", unchecked((int)0xFFFFD700)),
+        ("Magenta", unchecked((int)0xFFFF00FF)),
+        ("Ciano", unchecked((int)0xFF00FFFF))
+    };
+
+    private readonly IEditorController controller;
     private readonly ToolStripComboBox layerCombo = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly ToolStripButton visibileButton = new("Visibile") { CheckOnClick = true };
     private readonly ToolStripComboBox coloreCombo = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly ToolStripButton assegnaButton = new("Assegna selezione") { Enabled = false };
     private readonly ToolStripTextBox nomeText = new() { ToolTipText = "Nome del nuovo layer" };
+    private EditorSnapshot snapshot;
     private bool aggiornamento;
 
-    public BarraLayer(EditorController controller)
+    public BarraLayer(IEditorController controller)
     {
+        ArgumentNullException.ThrowIfNull(controller);
         this.controller = controller;
         GripStyle = ToolStripGripStyle.Hidden;
         Dock = DockStyle.Top;
 
-        coloreCombo.Items.Add(ColoreOggetto);
-        foreach (var colore in Enum.GetValues<Colore>())
+        foreach (var opzione in OpzioniColore)
         {
-            coloreCombo.Items.Add(colore);
+            coloreCombo.Items.Add(opzione.Nome);
         }
 
         var nuovoButton = new ToolStripButton("Nuovo layer");
@@ -38,7 +50,7 @@ internal sealed class BarraLayer : ToolStrip
         layerCombo.SelectedIndexChanged += (_, _) => CambiaLayerCorrente();
         visibileButton.CheckedChanged += (_, _) => CambiaVisibilita();
         coloreCombo.SelectedIndexChanged += (_, _) => CambiaColore();
-        assegnaButton.Click += (_, _) => controller.AssegnaSelezioneAlLayerCorrente();
+        assegnaButton.Click += (_, _) => controller.AssegnaSelezionataAlLayerCorrente();
         nuovoButton.Click += (_, _) => CreaLayer();
         nomeText.KeyDown += (_, e) =>
         {
@@ -49,55 +61,108 @@ internal sealed class BarraLayer : ToolStrip
             }
         };
 
-        controller.LayerCambiati += Aggiorna;
-        controller.DisponibilitaSelezioneCambiata += disponibile => assegnaButton.Enabled = disponibile;
-        Aggiorna();
+        snapshot = controller.GetSnapshot();
+        controller.StatoCambiato += Aggiorna;
+        Aggiorna(snapshot);
     }
 
     public bool StaScrivendo => nomeText.Focused;
 
-    // Riallinea i controlli al layer corrente senza rilanciare i loro eventi
-    private void Aggiorna()
+    protected override void Dispose(bool disposing)
     {
-        aggiornamento = true;
-        layerCombo.Items.Clear();
-        foreach (var layer in controller.Documento.Layers)
+        if (disposing)
         {
-            layerCombo.Items.Add(layer.Nome);
+            controller.StatoCambiato -= Aggiorna;
         }
 
-        var corrente = controller.LayerCorrente;
-        layerCombo.SelectedItem = corrente.Nome;
-        visibileButton.Checked = corrente.Visibile;
-        coloreCombo.SelectedItem = corrente.Colore is { } colore ? colore : ColoreOggetto;
-        aggiornamento = false;
+        base.Dispose(disposing);
+    }
+
+    // Riallinea i controlli allo snapshot senza rilanciare i loro eventi
+    private void Aggiorna(EditorSnapshot snapshot)
+    {
+        this.snapshot = snapshot;
+        aggiornamento = true;
+        try
+        {
+            layerCombo.Items.Clear();
+            foreach (var layer in snapshot.Layers)
+            {
+                layerCombo.Items.Add(layer.Nome);
+            }
+
+            var corrente = TrovaLayer(snapshot, snapshot.NomeLayerCorrente);
+            layerCombo.SelectedItem = corrente?.Nome;
+            visibileButton.Checked = corrente?.Visibile ?? false;
+            coloreCombo.SelectedIndex = -1;
+            if (corrente is not null)
+            {
+                var testoColore = TrovaTestoColore(corrente.ColoreArgb);
+                if (testoColore is not null)
+                {
+                    coloreCombo.SelectedItem = testoColore;
+                }
+            }
+
+            assegnaButton.Enabled = snapshot.IdEntitaSelezionata != null;
+        }
+        finally
+        {
+            aggiornamento = false;
+        }
     }
 
     private void CambiaLayerCorrente()
     {
-        if (aggiornamento || layerCombo.SelectedIndex < 0)
+        if (aggiornamento || layerCombo.SelectedItem is not string nomeLayer)
         {
             return;
         }
 
-        controller.ImpostaLayerCorrente(controller.Documento.Layers[layerCombo.SelectedIndex]);
+        if (!controller.ImpostaLayerCorrentePerNome(nomeLayer))
+        {
+            Aggiorna(snapshot);
+        }
     }
 
     private void CambiaVisibilita()
     {
-        if (!aggiornamento)
+        if (aggiornamento)
         {
-            controller.ImpostaVisibilita(controller.LayerCorrente, visibileButton.Checked);
+            return;
+        }
+
+        var corrente = TrovaLayer(snapshot, snapshot.NomeLayerCorrente);
+        if (corrente is null)
+        {
+            Aggiorna(snapshot);
+            return;
+        }
+
+        if (!controller.ImpostaVisibilitaLayer(corrente.Nome, visibileButton.Checked))
+        {
+            Aggiorna(snapshot);
         }
     }
 
     private void CambiaColore()
     {
-        if (!aggiornamento)
+        if (aggiornamento)
         {
-            controller.ImpostaColore(
-                controller.LayerCorrente,
-                coloreCombo.SelectedItem is Colore colore ? colore : null);
+            return;
+        }
+
+        var corrente = TrovaLayer(snapshot, snapshot.NomeLayerCorrente);
+        if (corrente is null
+            || !ProvaTrovaColore(coloreCombo.SelectedItem, out var coloreArgb))
+        {
+            Aggiorna(snapshot);
+            return;
+        }
+
+        if (!controller.ImpostaColoreLayer(corrente.Nome, coloreArgb))
+        {
+            Aggiorna(snapshot);
         }
     }
 
@@ -107,5 +172,51 @@ internal sealed class BarraLayer : ToolStrip
         {
             nomeText.Clear();
         }
+    }
+
+    private static LayerViewData? TrovaLayer(EditorSnapshot snapshot, string? nome)
+    {
+        if (nome is null)
+        {
+            return null;
+        }
+
+        foreach (var layer in snapshot.Layers)
+        {
+            if (string.Equals(layer.Nome, nome, StringComparison.OrdinalIgnoreCase))
+            {
+                return layer;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool ProvaTrovaColore(object? elemento, out int? coloreArgb)
+    {
+        foreach (var opzione in OpzioniColore)
+        {
+            if (string.Equals(opzione.Nome, elemento as string, StringComparison.Ordinal))
+            {
+                coloreArgb = opzione.Argb;
+                return true;
+            }
+        }
+
+        coloreArgb = null;
+        return false;
+    }
+
+    private static string? TrovaTestoColore(int? coloreArgb)
+    {
+        foreach (var opzione in OpzioniColore)
+        {
+            if (opzione.Argb == coloreArgb)
+            {
+                return opzione.Nome;
+            }
+        }
+
+        return null;
     }
 }

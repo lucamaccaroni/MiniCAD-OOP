@@ -1,33 +1,29 @@
-using MiniCAD_OOP.Models;
+using MiniCAD_OOP.Services.Contracts;
 
 namespace MiniCAD_OOP.WinForms.Tools;
 
-public sealed class PointTool : IDrawingTool, IEntityCreatingTool
+public sealed class PointTool : IDrawingTool
 {
-    private readonly DrawingToolContext context;
+    private readonly IEditorController controller;
 
-    public PointTool(DrawingToolContext context)
+    public PointTool(IEditorController controller)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        this.context = context;
+        ArgumentNullException.ThrowIfNull(controller);
+        this.controller = controller;
     }
-
-    public event Action<EntitaGeometrica>? EntityCreated;
 
     public event Action<string>? StatusChanged;
 
     public void OnMouseDown(PosizionePuntatore posizione)
     {
-        var id = context.GeneraId();
-        var punto = new Punto(
-            id,
-            $"Punto {id}",
-            context.Colore,
-            context.Layer,
-            posizione.Mondo.X,
-            posizione.Mondo.Y);
-        EntityCreated?.Invoke(punto);
-        StatusChanged?.Invoke($"Creato {punto.Nome}.");
+        var creato = controller.CreaPunto(
+            new Coordinate2D(
+                posizione.Mondo.X,
+                posizione.Mondo.Y));
+
+        StatusChanged?.Invoke(creato
+            ? "Punto creato."
+            : "Creazione punto non riuscita.");
     }
 
     public void OnMouseMove(PosizionePuntatore posizione)

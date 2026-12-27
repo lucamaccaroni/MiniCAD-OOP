@@ -6,6 +6,9 @@ internal static class Program
     private static void Main()
     {
         ApplicationConfiguration.Initialize();
-        Application.Run(new MainForm());
+
+        var controller = EditorComposition.CreaController();
+
+        Application.Run(new MainForm(controller));
     }
 }

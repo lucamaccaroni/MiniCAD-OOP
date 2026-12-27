@@ -1,24 +1,22 @@
 using System.Drawing.Drawing2D;
-using MiniCAD_OOP.Models;
+using MiniCAD_OOP.Services.Contracts;
 
 namespace MiniCAD_OOP.WinForms.Tools;
 
-public sealed class SquareTool : IDrawingTool, IEntityCreatingTool, IPreviewDrawingTool
+public sealed class SquareTool : IDrawingTool, IPreviewDrawingTool
 {
     private const double DistanzaMinimaMondo = 0.1;
 
-    private readonly DrawingToolContext context;
+    private readonly IEditorController controller;
     private CoordinateMondo? inizio;
     private CoordinateMondo anteprima;
     private bool erroreDimensioniSegnalato;
 
-    public SquareTool(DrawingToolContext context)
+    public SquareTool(IEditorController controller)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        this.context = context;
+        ArgumentNullException.ThrowIfNull(controller);
+        this.controller = controller;
     }
-
-    public event Action<EntitaGeometrica>? EntityCreated;
 
     public event Action? PreviewChanged;
 
@@ -49,34 +47,38 @@ public sealed class SquareTool : IDrawingTool, IEntityCreatingTool, IPreviewDraw
             return;
         }
 
+        var anteprimaCambiata = anteprima.X != coordinateMondo.X
+            || anteprima.Y != coordinateMondo.Y;
+        anteprima = coordinateMondo;
+        erroreDimensioniSegnalato = false;
+
+        var verticiQuadrato = vertici
+            .Select(coordinate => new Coordinate2D(coordinate.X, coordinate.Y))
+            .ToArray();
+
+        var creato = false;
         try
         {
-            var verticiQuadrato = vertici
-                .Select(coordinate => CreaVertice(coordinate.X, coordinate.Y))
-                .ToArray();
-            var idQuadrato = context.GeneraId();
-            var quadrato = new Quadrato(
-                idQuadrato,
-                $"Quadrato {idQuadrato}",
-                context.Colore,
-                context.Layer,
-                verticiQuadrato);
+            creato = controller.CreaQuadrato(verticiQuadrato);
+            if (creato)
+            {
+                inizio = null;
+                anteprima = default;
+                erroreDimensioniSegnalato = false;
+                PreviewChanged?.Invoke();
+                StatusChanged?.Invoke("Quadrato creato.");
+                return;
+            }
+        }
+        finally
+        {
+            if (!creato && anteprimaCambiata)
+            {
+                PreviewChanged?.Invoke();
+            }
+        }
 
-            inizio = null;
-            anteprima = default;
-            erroreDimensioniSegnalato = false;
-            PreviewChanged?.Invoke();
-            EntityCreated?.Invoke(quadrato);
-            StatusChanged?.Invoke($"Creato {quadrato.Nome}.");
-        }
-        catch (ArgumentException errore)
-        {
-            StatusChanged?.Invoke($"Quadrato non valido: {errore.Message}");
-        }
-        catch (InvalidOperationException errore)
-        {
-            StatusChanged?.Invoke($"Quadrato non creato: {errore.Message}");
-        }
+        StatusChanged?.Invoke("Creazione quadrato non riuscita.");
     }
 
     public void OnMouseMove(PosizionePuntatore posizione)
@@ -131,18 +133,6 @@ public sealed class SquareTool : IDrawingTool, IEntityCreatingTool, IPreviewDraw
         erroreDimensioniSegnalato = false;
         PreviewChanged?.Invoke();
         StatusChanged?.Invoke("Disegno del quadrato annullato.");
-    }
-
-    private Punto CreaVertice(double x, double y)
-    {
-        var id = context.GeneraId();
-        return new Punto(
-            id,
-            $"Vertice quadrato {id}",
-            context.Colore,
-            context.Layer,
-            x,
-            y);
     }
 
     private static bool ProvaCalcolaVertici(

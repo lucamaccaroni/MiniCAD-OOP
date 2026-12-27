@@ -15,12 +15,77 @@ public class PointToolIntegrationTests
     [Fact]
     public void CanvasConPointTool_AlClickAggiungePuntoAlDocumento()
     {
+        EseguiSuSta(VerificaCreazionePuntoAttraversoCanvas);
+    }
+
+    [Fact]
+    public void PointTool_ConCoordinateNonFiniteNonCreaEntita()
+    {
+        EseguiSuSta(VerificaCoordinateNonFinite);
+    }
+
+    private static void VerificaCreazionePuntoAttraversoCanvas()
+    {
+        var documento = new DocumentoCAD("Test integrazione");
+        var controller = new EditorController(documento);
+        using var canvas = new CanvasControl(controller)
+        {
+            ClientSize = new Size(320, 320)
+        };
+        var tool = new PointTool(controller);
+        var status = new List<string>();
+        tool.StatusChanged += status.Add;
+
+        Assert.Empty(documento.Entita);
+        canvas.UsaStrumento(tool);
+
+        var handle = canvas.Handle;
+        SendMessage(
+            handle,
+            WmLeftButtonDown,
+            MkLeftButton,
+            CreaCoordinateMouseLParam(180, 130));
+
+        var punto = Assert.IsType<Punto>(Assert.Single(documento.Entita));
+        Assert.Equal(0, punto.Id);
+        Assert.Equal("Punto 0", punto.Nome);
+        Assert.Equal(Colore.Blu, punto.Colore);
+        Assert.Same(controller.LayerCorrente, punto.Layer);
+        Assert.Equal("Principale", punto.Layer.Nome);
+        Assert.Equal(2, punto.X);
+        Assert.Equal(3, punto.Y);
+        Assert.Contains("Punto creato.", status);
+        Assert.DoesNotContain(typeof(IEntityCreatingTool), typeof(PointTool).GetInterfaces());
+    }
+
+    private static void VerificaCoordinateNonFinite()
+    {
+        var documento = new DocumentoCAD("Coordinate non finite");
+        var controller = new EditorController(documento);
+        var tool = new PointTool(controller);
+        var status = new List<string>();
+        tool.StatusChanged += status.Add;
+
+        foreach (var coordinata in new[] { double.NaN, double.PositiveInfinity, double.NegativeInfinity })
+        {
+            tool.OnMouseDown(new PosizionePuntatore(
+                new Point(0, 0),
+                new CoordinateMondo(coordinata, 0)));
+        }
+
+        Assert.Empty(documento.Entita);
+        Assert.Equal(3, status.Count);
+        Assert.All(status, messaggio => Assert.Equal("Creazione punto non riuscita.", messaggio));
+    }
+
+    private static void EseguiSuSta(Action azione)
+    {
         Exception? errore = null;
         var thread = new Thread(() =>
         {
             try
             {
-                VerificaCreazionePuntoAttraversoCanvas();
+                azione();
             }
             catch (Exception eccezione)
             {
@@ -36,36 +101,6 @@ public class PointToolIntegrationTests
         {
             ExceptionDispatchInfo.Capture(errore).Throw();
         }
-    }
-
-    private static void VerificaCreazionePuntoAttraversoCanvas()
-    {
-        var documento = new DocumentoCAD("Test integrazione");
-        var layer = new Layer("Principale");
-        var context = new DrawingToolContext(() => 42, layer, Colore.Verde);
-        using var canvas = new CanvasControl(documento)
-        {
-            ClientSize = new Size(320, 320)
-        };
-        var tool = new PointTool(context);
-
-        Assert.Empty(documento.Entita);
-        canvas.UsaStrumento(tool);
-
-        var handle = canvas.Handle;
-        SendMessage(
-            handle,
-            WmLeftButtonDown,
-            MkLeftButton,
-            CreaCoordinateMouseLParam(180, 130));
-
-        var punto = Assert.IsType<Punto>(Assert.Single(documento.Entita));
-        Assert.Equal(42, punto.Id);
-        Assert.Equal("Punto 42", punto.Nome);
-        Assert.Equal(Colore.Verde, punto.Colore);
-        Assert.Same(layer, punto.Layer);
-        Assert.Equal(2, punto.X);
-        Assert.Equal(3, punto.Y);
     }
 
     private static nint CreaCoordinateMouseLParam(int x, int y)

@@ -1,24 +1,22 @@
 using System.Drawing.Drawing2D;
-using MiniCAD_OOP.Models;
+using MiniCAD_OOP.Services.Contracts;
 
 namespace MiniCAD_OOP.WinForms.Tools;
 
-public sealed class TriangleTool : IDrawingTool, IEntityCreatingTool, IPreviewDrawingTool
+public sealed class TriangleTool : IDrawingTool, IPreviewDrawingTool
 {
     private const double TolleranzaDirezionale = 1e-12;
 
-    private readonly DrawingToolContext context;
+    private readonly IEditorController controller;
     private CoordinateMondo? primoVertice;
     private CoordinateMondo? secondoVertice;
     private CoordinateMondo anteprima;
 
-    public TriangleTool(DrawingToolContext context)
+    public TriangleTool(IEditorController controller)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        this.context = context;
+        ArgumentNullException.ThrowIfNull(controller);
+        this.controller = controller;
     }
-
-    public event Action<EntitaGeometrica>? EntityCreated;
 
     public event Action? PreviewChanged;
 
@@ -66,34 +64,22 @@ public sealed class TriangleTool : IDrawingTool, IEntityCreatingTool, IPreviewDr
             return;
         }
 
-        try
+        var vertici = new[]
         {
-            var vertici = new[]
-            {
-                CreaVertice(primoVertice.Value),
-                CreaVertice(secondoVertice.Value),
-                CreaVertice(coordinateMondo)
-            };
-            var idTriangolo = context.GeneraId();
-            var triangolo = new Triangolo(
-                idTriangolo,
-                $"Triangolo {idTriangolo}",
-                context.Colore,
-                context.Layer,
-                vertici);
+            new Coordinate2D(primoVertice.Value.X, primoVertice.Value.Y),
+            new Coordinate2D(secondoVertice.Value.X, secondoVertice.Value.Y),
+            new Coordinate2D(coordinateMondo.X, coordinateMondo.Y)
+        };
 
-            Reset();
-            EntityCreated?.Invoke(triangolo);
-            StatusChanged?.Invoke($"Creato {triangolo.Nome}.");
-        }
-        catch (ArgumentException errore)
+        var creato = controller.CreaTriangolo(vertici);
+        if (!creato)
         {
-            StatusChanged?.Invoke($"Triangolo non valido: {errore.Message}");
+            StatusChanged?.Invoke("Creazione triangolo non riuscita.");
+            return;
         }
-        catch (InvalidOperationException errore)
-        {
-            StatusChanged?.Invoke($"Triangolo non creato: {errore.Message}");
-        }
+
+        Reset();
+        StatusChanged?.Invoke("Triangolo creato.");
     }
 
     public void OnMouseMove(PosizionePuntatore posizione)
@@ -151,18 +137,6 @@ public sealed class TriangleTool : IDrawingTool, IEntityCreatingTool, IPreviewDr
 
         Reset();
         StatusChanged?.Invoke("Disegno del triangolo annullato.");
-    }
-
-    private Punto CreaVertice(CoordinateMondo coordinate)
-    {
-        var id = context.GeneraId();
-        return new Punto(
-            id,
-            $"Vertice triangolo {id}",
-            context.Colore,
-            context.Layer,
-            coordinate.X,
-            coordinate.Y);
     }
 
     private void Reset()

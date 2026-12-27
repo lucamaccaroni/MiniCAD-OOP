@@ -1,23 +1,21 @@
 using System.Drawing.Drawing2D;
-using MiniCAD_OOP.Models;
+using MiniCAD_OOP.Services.Contracts;
 
 namespace MiniCAD_OOP.WinForms.Tools;
 
-public sealed class LineTool : IDrawingTool, IEntityCreatingTool, IPreviewDrawingTool
+public sealed class LineTool : IDrawingTool, IPreviewDrawingTool
 {
     private const double DistanzaMinimaMondo = 0.1;
 
-    private readonly DrawingToolContext context;
+    private readonly IEditorController controller;
     private CoordinateMondo? inizio;
     private CoordinateMondo anteprima;
 
-    public LineTool(DrawingToolContext context)
+    public LineTool(IEditorController controller)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        this.context = context;
+        ArgumentNullException.ThrowIfNull(controller);
+        this.controller = controller;
     }
-
-    public event Action<EntitaGeometrica>? EntityCreated;
 
     public event Action? PreviewChanged;
 
@@ -54,38 +52,19 @@ public sealed class LineTool : IDrawingTool, IEntityCreatingTool, IPreviewDrawin
             return;
         }
 
-        var idInizio = context.GeneraId();
-        var puntoInizio = new Punto(
-            idInizio,
-            $"Estremo linea {idInizio}",
-            context.Colore,
-            context.Layer,
-            inizio.Value.X,
-            inizio.Value.Y);
-
-        var idFine = context.GeneraId();
-        var puntoFine = new Punto(
-            idFine,
-            $"Estremo linea {idFine}",
-            context.Colore,
-            context.Layer,
-            coordinateMondo.X,
-            coordinateMondo.Y);
-
-        var idLinea = context.GeneraId();
-        var linea = new Linea(
-            idLinea,
-            $"Linea {idLinea}",
-            context.Colore,
-            context.Layer,
-            puntoInizio,
-            puntoFine);
+        var creata = controller.CreaLinea(
+            new Coordinate2D(inizio.Value.X, inizio.Value.Y),
+            new Coordinate2D(coordinateMondo.X, coordinateMondo.Y));
+        if (!creata)
+        {
+            StatusChanged?.Invoke("Creazione linea non riuscita.");
+            return;
+        }
 
         inizio = null;
         anteprima = default;
         PreviewChanged?.Invoke();
-        EntityCreated?.Invoke(linea);
-        StatusChanged?.Invoke($"Creata {linea.Nome}.");
+        StatusChanged?.Invoke("Linea creata.");
     }
 
     private static bool DistanzaInferioreAllaSoglia(

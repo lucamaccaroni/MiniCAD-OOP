@@ -1,44 +1,39 @@
 using System.Drawing;
-using MiniCAD_OOP.Models;
-using MiniCAD_OOP.Services;
+using MiniCAD_OOP.Services.Contracts;
 
 namespace MiniCAD_OOP.WinForms.Tools;
 
-public sealed class SelectionTool : IDrawingTool, ISelectionTool
+public sealed class SelectionTool : IDrawingTool
 {
     private const double TolleranzaPixel = 7;
 
-    private readonly DocumentoCAD documento;
+    private readonly IEditorController controller;
     private readonly Func<CoordinateMondo, PointF> worldToScreen;
 
     public SelectionTool(
-        DocumentoCAD documento,
+        IEditorController controller,
         Func<CoordinateMondo, PointF> worldToScreen)
     {
-        ArgumentNullException.ThrowIfNull(documento);
+        ArgumentNullException.ThrowIfNull(controller);
         ArgumentNullException.ThrowIfNull(worldToScreen);
-        this.documento = documento;
+        this.controller = controller;
         this.worldToScreen = worldToScreen;
     }
 
     public event Action<string>? StatusChanged;
 
-    public event Action<EntitaGeometrica?>? SelectionChanged;
-
     public void OnMouseDown(PosizionePuntatore posizione)
     {
-        EntitaGeometrica? selezionata = null;
-        var distanzaMinimaQuadrata = TolleranzaPixel * TolleranzaPixel;
+        var snapshot = controller.GetSnapshot();
+        EntitaViewData? selezionata = null;
+        var tolleranzaQuadrata = TolleranzaPixel * TolleranzaPixel;
+        var distanzaMinimaQuadrata = tolleranzaQuadrata;
 
-        for (var indice = documento.Entita.Count - 1; indice >= 0; indice--)
+        for (var indice = snapshot.EntitaVisibili.Count - 1; indice >= 0; indice--)
         {
-            var entita = documento.Entita[indice];
-            if (!entita.Layer.Visibile)
-            {
-                continue;
-            }
+            var entita = snapshot.EntitaVisibili[indice];
             var distanzaQuadrata = DistanzaQuadrata(entita, posizione.Schermo);
-            if (distanzaQuadrata <= TolleranzaPixel * TolleranzaPixel
+            if (distanzaQuadrata < tolleranzaQuadrata
                 && (selezionata is null || distanzaQuadrata < distanzaMinimaQuadrata))
             {
                 selezionata = entita;
@@ -46,7 +41,7 @@ public sealed class SelectionTool : IDrawingTool, ISelectionTool
             }
         }
 
-        SelectionChanged?.Invoke(selezionata);
+        controller.SelezionaPerId(selezionata?.Id);
         StatusChanged?.Invoke(selezionata is null
             ? "Nessuna entità selezionata."
             : $"Selezionata {selezionata.Nome}.");
@@ -66,23 +61,47 @@ public sealed class SelectionTool : IDrawingTool, ISelectionTool
     {
     }
 
-    private double DistanzaQuadrata(EntitaGeometrica entita, Point posizione)
+    private double DistanzaQuadrata(EntitaViewData entita, Point posizione)
     {
-        return entita switch
+        if (entita.Tipo == "Punto")
         {
-            Punto punto => DistanzaPuntoQuadrata(
+            if (entita.Vertici.Count == 0)
+            {
+                return double.PositiveInfinity;
+            }
+
+            var punto = entita.Vertici[0];
+            return DistanzaPuntoQuadrata(
                 posizione,
-                Proietta(punto.X, punto.Y)),
-            Linea linea => DistanzaSegmentoQuadrata(
+                Proietta(punto.X, punto.Y));
+        }
+
+        if (entita.Tipo == "Linea")
+        {
+            if (entita.Vertici.Count < 2)
+            {
+                return double.PositiveInfinity;
+            }
+
+            var inizio = entita.Vertici[0];
+            var fine = entita.Vertici[1];
+            return DistanzaSegmentoQuadrata(
                 posizione,
-                Proietta(linea.Inizio.X, linea.Inizio.Y),
-                Proietta(linea.Fine.X, linea.Fine.Y)),
-            FiguraGeometrica figura => DistanzaContornoQuadrata(posizione, figura.Vertici),
-            _ => double.PositiveInfinity
-        };
+                Proietta(inizio.X, inizio.Y),
+                Proietta(fine.X, fine.Y));
+        }
+
+        if (entita.Tipo is "Triangolo" or "Rettangolo" or "Quadrato")
+        {
+            return DistanzaContornoQuadrata(posizione, entita.Vertici);
+        }
+
+        return double.PositiveInfinity;
     }
 
-    private double DistanzaContornoQuadrata(Point posizione, IReadOnlyList<Punto> vertici)
+    private double DistanzaContornoQuadrata(
+        Point posizione,
+        IReadOnlyList<Coordinate2D> vertici)
     {
         var distanzaMinimaQuadrata = double.PositiveInfinity;
 
