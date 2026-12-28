@@ -3,6 +3,7 @@ using MiniCAD_OOP.Services;
 
 namespace MiniCAD_OOP.Core.Tests;
 
+[Collection("Console")]
 public class DocumentoCADStampaTests
 {
     [Fact]
