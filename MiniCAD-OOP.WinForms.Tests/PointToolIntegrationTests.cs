@@ -55,7 +55,6 @@ public class PointToolIntegrationTests
         Assert.Equal(2, punto.X);
         Assert.Equal(3, punto.Y);
         Assert.Contains("Punto creato.", status);
-        Assert.DoesNotContain(typeof(IEntityCreatingTool), typeof(PointTool).GetInterfaces());
     }
 
     private static void VerificaCoordinateNonFinite()

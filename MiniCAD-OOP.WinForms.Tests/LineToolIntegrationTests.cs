@@ -259,7 +259,6 @@ public class LineToolIntegrationTests
     private static void VerificaArchitettura()
     {
         var tipo = typeof(LineTool);
-        Assert.DoesNotContain(typeof(IEntityCreatingTool), tipo.GetInterfaces());
         Assert.Null(tipo.GetEvent("EntityCreated"));
 
         var costruttore = Assert.Single(tipo.GetConstructors());

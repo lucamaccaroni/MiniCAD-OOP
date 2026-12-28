@@ -740,7 +740,6 @@ public class RectangleToolIntegrationTests
         var tipo = typeof(RectangleTool);
         Assert.Contains(typeof(IDrawingTool), tipo.GetInterfaces());
         Assert.Contains(typeof(IPreviewDrawingTool), tipo.GetInterfaces());
-        Assert.DoesNotContain(typeof(IEntityCreatingTool), tipo.GetInterfaces());
         Assert.Null(tipo.GetEvent("EntityCreated"));
         Assert.Null(tipo.GetMethod(
             "CreaVertice",

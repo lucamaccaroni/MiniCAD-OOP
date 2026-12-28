@@ -849,8 +849,6 @@ public class SelectionMoveIntegrationTests
         Assert.Contains(typeof(IMouseUpDrawingTool), tipo.GetInterfaces());
         Assert.Contains(typeof(IMouseCaptureDrawingTool), tipo.GetInterfaces());
         Assert.Contains(typeof(IPreviewDrawingTool), tipo.GetInterfaces());
-        Assert.DoesNotContain(typeof(IEntityPreviewTool), tipo.GetInterfaces());
-        Assert.DoesNotContain(typeof(IEntityMovingTool), tipo.GetInterfaces());
         Assert.Null(tipo.GetEvent("MoveRequested"));
 
         var costruttore = Assert.Single(tipo.GetConstructors());
@@ -1375,7 +1373,6 @@ public class SelectionMoveIntegrationTests
     {
         var tipo = typeof(SelectionTool);
         Assert.Contains(typeof(IDrawingTool), tipo.GetInterfaces());
-        Assert.DoesNotContain(typeof(ISelectionTool), tipo.GetInterfaces());
         Assert.Null(tipo.GetEvent("SelectionChanged"));
 
         var costruttore = Assert.Single(tipo.GetConstructors());

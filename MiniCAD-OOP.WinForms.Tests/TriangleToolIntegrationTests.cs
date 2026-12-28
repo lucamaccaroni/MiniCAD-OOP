@@ -560,7 +560,6 @@ public class TriangleToolIntegrationTests
     private static void VerificaArchitettura()
     {
         var tipo = typeof(TriangleTool);
-        Assert.DoesNotContain(typeof(IEntityCreatingTool), tipo.GetInterfaces());
         Assert.Null(tipo.GetEvent("EntityCreated"));
         Assert.Null(tipo.GetMethod(
             "CreaVertice",

@@ -727,10 +727,6 @@ public class CanvasControlTests
         Assert.DoesNotContain(
             tipiEspansi,
             t => t.FullName == "MiniCAD_OOP.WinForms.Tools.DrawingToolContext");
-        Assert.DoesNotContain(typeof(IEntityPreviewTool), tipiEspansi);
-        Assert.DoesNotContain(typeof(IEntityMovingTool), tipiEspansi);
-        Assert.DoesNotContain(typeof(ISelectionTool), tipiEspansi);
-        Assert.DoesNotContain(typeof(IEntityCreatingTool), tipiEspansi);
     }
 
     private static void VerificaRenderingEntita(
