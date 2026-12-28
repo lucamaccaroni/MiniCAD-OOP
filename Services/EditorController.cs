@@ -177,6 +177,12 @@ public sealed class EditorController : IEditorController
             return false;
         }
 
+        if (inizio == fine)
+        {
+            Segnala("Impossibile creare la linea: gli estremi devono essere distinti.");
+            return false;
+        }
+
         return CreaEntitaConRollback(idGenerati =>
         {
             var layer = LayerPerCostruzione();
@@ -267,6 +273,12 @@ public sealed class EditorController : IEditorController
     public void AggiungiEntita(EntitaGeometrica entita)
     {
         using var operazione = ApriOperazione();
+        ArgumentNullException.ThrowIfNull(entita);
+        if (!VerificaLayerVisibile(entita.Layer))
+        {
+            return;
+        }
+
         Documento.AggiungiEntita(entita);
         NotificaAggiunta(entita);
     }
@@ -678,8 +690,24 @@ public sealed class EditorController : IEditorController
         && vertici.Count == numero
         && vertici.All(CoordinateValide);
 
+    private bool VerificaLayerVisibile(Layer? layer)
+    {
+        if (layer is { Visibile: false })
+        {
+            Segnala("Impossibile creare entità: il layer di destinazione è nascosto.");
+            return false;
+        }
+
+        return true;
+    }
+
     private bool CreaEntitaConRollback(Func<List<int>, EntitaGeometrica> crea)
     {
+        if (!VerificaLayerVisibile(layerCorrente ?? Documento.Layers.FirstOrDefault()))
+        {
+            return false;
+        }
+
         var prossimoIdPrecedente = prossimoId;
         var idGenerati = new List<int>();
         EntitaGeometrica entita;

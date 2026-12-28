@@ -639,6 +639,138 @@ public sealed class EditorControllerCreationTests
         }
     }
 
+    [Fact]
+    public void Creazioni_ConLayerCorrenteNascosto_RestituisconoFalseSenzaAggiungereEntitaOConsumareId()
+    {
+        var (documentoTest, controllerTest, esistente, corrente, _) = CreaScenario();
+        Assert.True(controllerTest.ImpostaVisibilitaLayer(corrente.Nome, false));
+        var prima = controllerTest.GetSnapshot();
+        var messaggi = new List<string>();
+        var snapshots = new List<EditorSnapshot>();
+        var modifiche = 0;
+        controllerTest.Messaggio += messaggi.Add;
+        controllerTest.StatoCambiato += snapshots.Add;
+        controllerTest.Modificato += () => modifiche++;
+
+        Assert.False(controllerTest.CreaPunto(new Coordinate2D(0, 0)));
+        Assert.False(controllerTest.CreaLinea(new Coordinate2D(0, 0), new Coordinate2D(1, 0)));
+        Assert.False(controllerTest.CreaTriangolo(new[]
+        {
+            new Coordinate2D(0, 0),
+            new Coordinate2D(2, 0),
+            new Coordinate2D(0, 2)
+        }));
+        Assert.False(controllerTest.CreaRettangolo(new[]
+        {
+            new Coordinate2D(0, 2),
+            new Coordinate2D(0, 0),
+            new Coordinate2D(4, 0),
+            new Coordinate2D(4, 2)
+        }));
+        Assert.False(controllerTest.CreaQuadrato(new[]
+        {
+            new Coordinate2D(2, 2),
+            new Coordinate2D(0, 2),
+            new Coordinate2D(0, 0),
+            new Coordinate2D(2, 0)
+        }));
+
+        Assert.Equal(1, documentoTest.ContaEntita());
+        Assert.Same(esistente, Assert.Single(documentoTest.Entita));
+        Assert.Same(esistente, controllerTest.EntitaSelezionata);
+        Assert.Same(corrente, controllerTest.LayerCorrente);
+        AssertSnapshotUguale(prima, controllerTest.GetSnapshot());
+        Assert.Empty(snapshots);
+        Assert.Equal(0, modifiche);
+        Assert.Equal(5, messaggi.Count);
+        Assert.All(messaggi, messaggio => Assert.Equal(
+            "Impossibile creare entità: il layer di destinazione è nascosto.",
+            messaggio));
+
+        Assert.True(controllerTest.ImpostaVisibilitaLayer(corrente.Nome, true));
+        Assert.True(controllerTest.CreaLinea(new Coordinate2D(0, 0), new Coordinate2D(1, 0)));
+        var linea = Assert.IsType<Linea>(documentoTest.Entita[^1]);
+        Assert.Equal((0, 1, 2), (linea.Inizio.Id, linea.Fine.Id, linea.Id));
+    }
+
+    [Fact]
+    public void Creazioni_ConPrimoLayerNascostoENessunaCorrenteEsplicita_NonCreanoLayer()
+    {
+        var documentoTest = new DocumentoCAD("Test");
+        var nascosto = documentoTest.CreaLayer("Nascosto");
+        var controllerTest = new EditorController(documentoTest);
+        Assert.True(controllerTest.ImpostaVisibilitaLayer("Nascosto", false));
+        var prima = controllerTest.GetSnapshot();
+        var messaggi = new List<string>();
+        var snapshots = new List<EditorSnapshot>();
+        var modifiche = 0;
+        controllerTest.Messaggio += messaggi.Add;
+        controllerTest.StatoCambiato += snapshots.Add;
+        controllerTest.Modificato += () => modifiche++;
+
+        Assert.False(controllerTest.CreaPunto(new Coordinate2D(1, 2)));
+
+        Assert.Single(documentoTest.Layers);
+        Assert.Same(nascosto, documentoTest.Layers[0]);
+        Assert.Empty(documentoTest.Entita);
+        AssertSnapshotUguale(prima, controllerTest.GetSnapshot());
+        Assert.Empty(snapshots);
+        Assert.Equal(0, modifiche);
+        Assert.Equal(
+            "Impossibile creare entità: il layer di destinazione è nascosto.",
+            Assert.Single(messaggi));
+
+        Assert.True(controllerTest.ImpostaVisibilitaLayer("Nascosto", true));
+        Assert.True(controllerTest.CreaPunto(new Coordinate2D(1, 2)));
+        Assert.Equal(0, Assert.IsType<Punto>(Assert.Single(documentoTest.Entita)).Id);
+    }
+
+    [Fact]
+    public void CreaLinea_ConEstremiCoincidenti_RestituisceFalseSenzaConsumareIdOModificareStato()
+    {
+        var (documentoTest, controllerTest, esistente, corrente, _) = CreaScenario();
+        var prima = controllerTest.GetSnapshot();
+        var messaggi = new List<string>();
+        var snapshots = new List<EditorSnapshot>();
+        var modifiche = 0;
+        controllerTest.Messaggio += messaggi.Add;
+        controllerTest.StatoCambiato += snapshots.Add;
+        controllerTest.Modificato += () => modifiche++;
+
+        Assert.False(controllerTest.CreaLinea(new Coordinate2D(3.5, -2), new Coordinate2D(3.5, -2)));
+        Assert.False(controllerTest.CreaLinea(new Coordinate2D(-0.0, 0.0), new Coordinate2D(0.0, -0.0)));
+
+        Assert.Equal(1, documentoTest.ContaEntita());
+        Assert.Same(esistente, Assert.Single(documentoTest.Entita));
+        Assert.Same(esistente, controllerTest.EntitaSelezionata);
+        Assert.Same(corrente, controllerTest.LayerCorrente);
+        AssertSnapshotUguale(prima, controllerTest.GetSnapshot());
+        Assert.Empty(snapshots);
+        Assert.Equal(0, modifiche);
+        Assert.Equal(2, messaggi.Count);
+        Assert.All(messaggi, messaggio => Assert.Equal(
+            "Impossibile creare la linea: gli estremi devono essere distinti.",
+            messaggio));
+
+        Assert.True(controllerTest.CreaLinea(new Coordinate2D(0, 0), new Coordinate2D(1, 0)));
+        var linea = Assert.IsType<Linea>(documentoTest.Entita[^1]);
+        Assert.Equal((0, 1, 2), (linea.Inizio.Id, linea.Fine.Id, linea.Id));
+    }
+
+    [Fact]
+    public void CreaLinea_ConEstremiDistintiSottoLaSogliaDelTool_CreaLinea()
+    {
+        var documentoTest = new DocumentoCAD("Test");
+        var layer = documentoTest.CreaLayer("Principale");
+        var controllerTest = new EditorController(documentoTest);
+
+        Assert.True(controllerTest.CreaLinea(new Coordinate2D(0, 0), new Coordinate2D(0.01, 0)));
+
+        var linea = Assert.IsType<Linea>(Assert.Single(documentoTest.Entita));
+        Assert.Same(layer, linea.Layer);
+        Assert.Equal(0.01, linea.Fine.X);
+    }
+
     private static int[] IdUtilizzati(DocumentoCAD documento)
     {
         return documento.Entita

@@ -33,6 +33,43 @@ public class EditorControllerTests
     }
 
     [Fact]
+    public void AggiungiEntita_ConLayerEntitaNascosto_NonAggiungeENonNotifica()
+    {
+        var nascosto = documento.CreaLayer("Nascosto");
+        Assert.True(controller.ImpostaVisibilitaLayer("Nascosto", false));
+        var stati = 0;
+        var modifiche = 0;
+        controller.StatoCambiato += _ => stati++;
+        controller.Modificato += () => modifiche++;
+
+        controller.AggiungiEntita(new Punto(2, "Q", Colore.Blu, nascosto, 0, 0));
+
+        Assert.Equal(1, documento.ContaEntita());
+        Assert.Same(punto, Assert.Single(documento.Entita));
+        Assert.Equal(0, stati);
+        Assert.Equal(0, modifiche);
+        Assert.Equal(
+            "Impossibile creare entità: il layer di destinazione è nascosto.",
+            Assert.Single(messaggi));
+    }
+
+    [Fact]
+    public void AggiungiEntita_ConLayerCorrenteNascostoEdEntitaSuLayerVisibile_Aggiunge()
+    {
+        Assert.True(controller.ImpostaVisibilitaLayer("Principale", false));
+        controller.ImpostaLayerCorrente(layer);
+        var visibile = documento.CreaLayer("Visibile");
+        var nuova = new Punto(2, "Q", Colore.Blu, visibile, 4, 5);
+
+        controller.AggiungiEntita(nuova);
+
+        Assert.False(controller.LayerCorrente.Visibile);
+        Assert.Equal(2, documento.ContaEntita());
+        Assert.Same(nuova, documento.Entita[^1]);
+        Assert.Equal("Aggiunta Q. Entità nel documento: 2.", Assert.Single(messaggi));
+    }
+
+    [Fact]
     public void Seleziona_NotificaSoloSeCambiaLaDisponibilita()
     {
         var notifiche = new List<bool>();
