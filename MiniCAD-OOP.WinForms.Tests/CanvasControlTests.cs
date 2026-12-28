@@ -25,7 +25,7 @@ public class CanvasControlTests
     public void Canvas_RenderingPunto()
     {
         VerificaRenderingEntita(
-            "Punto",
+            TipoEntita.Punto,
             new[] { new Coordinate2D(-2, 3) },
             new Coordinate2D(-2, 3));
     }
@@ -34,7 +34,7 @@ public class CanvasControlTests
     public void Canvas_RenderingLinea()
     {
         VerificaRenderingEntita(
-            "Linea",
+            TipoEntita.Linea,
             new[]
             {
                 new Coordinate2D(-3, 2),
@@ -47,7 +47,7 @@ public class CanvasControlTests
     public void Canvas_RenderingTriangolo()
     {
         VerificaRenderingEntita(
-            "Triangolo",
+            TipoEntita.Triangolo,
             new[]
             {
                 new Coordinate2D(-3, -2),
@@ -61,7 +61,7 @@ public class CanvasControlTests
     public void Canvas_RenderingRettangolo()
     {
         VerificaRenderingEntita(
-            "Rettangolo",
+            TipoEntita.Rettangolo,
             new[]
             {
                 new Coordinate2D(-3, -2),
@@ -76,7 +76,7 @@ public class CanvasControlTests
     public void Canvas_RenderingQuadrato()
     {
         VerificaRenderingEntita(
-            "Quadrato",
+            TipoEntita.Quadrato,
             new[]
             {
                 new Coordinate2D(-2, -2),
@@ -95,7 +95,7 @@ public class CanvasControlTests
             var coloreArgb = ColoreArancione;
             var entita = CreaEntita(
                 1,
-                "Punto",
+                TipoEntita.Punto,
                 coloreArgb,
                 new Coordinate2D(1, 1));
             var fake = new FakeCanvasController(CreaSnapshot(null, entita));
@@ -118,12 +118,12 @@ public class CanvasControlTests
         {
             var rosso = CreaEntita(
                 10,
-                "Punto",
+                TipoEntita.Punto,
                 ColoreRosso,
                 new Coordinate2D(-3, -2));
             var verde = CreaEntita(
                 20,
-                "Punto",
+                TipoEntita.Punto,
                 ColoreVerde,
                 new Coordinate2D(3, 2));
             var fake = new FakeCanvasController(
@@ -185,7 +185,7 @@ public class CanvasControlTests
 
             var punto = CreaEntita(
                 1,
-                "Punto",
+                TipoEntita.Punto,
                 ColoreRosso,
                 new Coordinate2D(0, 2));
             fake.CambiaSnapshot(CreaSnapshot(1, punto));
@@ -408,7 +408,7 @@ public class CanvasControlTests
         {
             var esistente = CreaEntita(
                 1,
-                "Punto",
+                TipoEntita.Punto,
                 ColoreVerde,
                 new Coordinate2D(-3, -2));
             var fake = new FakeCanvasController(
@@ -418,7 +418,7 @@ public class CanvasControlTests
             {
                 EntitaAnteprima = CreaEntita(
                     99,
-                    "Punto",
+                    TipoEntita.Punto,
                     ColoreArancione,
                     new Coordinate2D(3, 2))
             };
@@ -483,7 +483,7 @@ public class CanvasControlTests
         {
             var entita = CreaEntita(
                 1,
-                "Punto",
+                TipoEntita.Punto,
                 ColoreRosso,
                 new Coordinate2D(0, 0));
             var fake = new FakeCanvasController(CreaSnapshot(1, entita));
@@ -492,7 +492,7 @@ public class CanvasControlTests
             {
                 EntitaAnteprima = CreaEntita(
                     1,
-                    "Punto",
+                    TipoEntita.Punto,
                     ColoreRosso,
                     new Coordinate2D(2, 0))
             };
@@ -512,29 +512,29 @@ public class CanvasControlTests
         {
             var valida = CreaEntita(
                 10,
-                "Punto",
+                TipoEntita.Punto,
                 ColoreRosso,
                 new Coordinate2D(2, 2));
             var lineaIncompleta = CreaEntita(
                 11,
-                "Linea",
+                TipoEntita.Linea,
                 ColoreVerde,
                 new Coordinate2D(0, 0));
             var puntoNonFinito = CreaEntita(
                 12,
-                "Punto",
+                TipoEntita.Punto,
                 ColoreVerde,
                 new Coordinate2D(double.NaN, 1));
             var poligonoNonFinito = CreaEntita(
                 13,
-                "Triangolo",
+                TipoEntita.Triangolo,
                 ColoreVerde,
                 new Coordinate2D(0, 0),
                 new Coordinate2D(1, 0),
                 new Coordinate2D(double.PositiveInfinity, 1));
             var tipoSconosciuto = CreaEntita(
                 14,
-                "Cerchio",
+                (TipoEntita)999,
                 ColoreVerde,
                 new Coordinate2D(0, 0));
             var fake = new FakeCanvasController(CreaSnapshot(
@@ -572,7 +572,7 @@ public class CanvasControlTests
             Assert.Equal(0, fake.IscrittiMessaggio);
             var punto = CreaEntita(
                 1,
-                "Punto",
+                TipoEntita.Punto,
                 ColoreRosso,
                 new Coordinate2D(0, 0));
             fake.CambiaSnapshot(CreaSnapshot(1, punto));
@@ -587,7 +587,7 @@ public class CanvasControlTests
         {
             var entita = CreaEntita(
                 7,
-                "Punto",
+                TipoEntita.Punto,
                 ColoreVerde,
                 new Coordinate2D(1, 2));
             var fake = new FakeCanvasController(CreaSnapshot(7, entita));
@@ -730,7 +730,7 @@ public class CanvasControlTests
     }
 
     private static void VerificaRenderingEntita(
-        string tipo,
+        TipoEntita tipo,
         Coordinate2D[] vertici,
         Coordinate2D puntoCampione)
     {
@@ -752,7 +752,7 @@ public class CanvasControlTests
 
     private static EntitaViewData CreaEntita(
         int id,
-        string tipo,
+        TipoEntita tipo,
         int coloreArgb,
         params Coordinate2D[] vertici)
     {

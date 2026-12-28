@@ -110,7 +110,7 @@ public class LineToolIntegrationTests
         Assert.Equal(0, DisegnaPreview(tool));
 
         var dato = Assert.Single(controller.GetSnapshot().EntitaVisibili);
-        Assert.Equal((2, "Linea 2", "Linea"), (dato.Id, dato.Nome, dato.Tipo));
+        Assert.Equal((2, "Linea 2", TipoEntita.Linea), (dato.Id, dato.Nome, dato.Tipo));
         Assert.Equal(
             new[] { new Coordinate2D(2, 3), new Coordinate2D(6, 8) },
             dato.Vertici);

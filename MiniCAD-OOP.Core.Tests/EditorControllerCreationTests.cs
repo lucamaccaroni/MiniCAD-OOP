@@ -33,7 +33,7 @@ public sealed class EditorControllerCreationTests
         Assert.Equal(posizione.Y, punto.Y);
 
         var dato = Assert.Single(controller.GetSnapshot().EntitaVisibili);
-        Assert.Equal((0, "Punto 0", "Punto"), (dato.Id, dato.Nome, dato.Tipo));
+        Assert.Equal((0, "Punto 0", TipoEntita.Punto), (dato.Id, dato.Nome, dato.Tipo));
         Assert.Equal(new[] { posizione }, dato.Vertici);
     }
 
@@ -61,7 +61,7 @@ public sealed class EditorControllerCreationTests
         });
 
         var dato = Assert.Single(controller.GetSnapshot().EntitaVisibili);
-        Assert.Equal(("Linea", 2), (dato.Tipo, dato.Id));
+        Assert.Equal((TipoEntita.Linea, 2), (dato.Tipo, dato.Id));
         Assert.Equal(new[] { inizio, fine }, dato.Vertici);
     }
 
@@ -89,7 +89,7 @@ public sealed class EditorControllerCreationTests
         Assert.Equal(vertici, triangolo.Vertici.Select(vertice => new Coordinate2D(vertice.X, vertice.Y)));
 
         var dato = Assert.Single(controller.GetSnapshot().EntitaVisibili);
-        Assert.Equal(("Triangolo", 3), (dato.Tipo, dato.Id));
+        Assert.Equal((TipoEntita.Triangolo, 3), (dato.Tipo, dato.Id));
         Assert.Equal(vertici, dato.Vertici);
     }
 
@@ -118,7 +118,7 @@ public sealed class EditorControllerCreationTests
         Assert.Equal(vertici, rettangolo.Vertici.Select(vertice => new Coordinate2D(vertice.X, vertice.Y)));
 
         var dato = Assert.Single(controller.GetSnapshot().EntitaVisibili);
-        Assert.Equal(("Rettangolo", 4), (dato.Tipo, dato.Id));
+        Assert.Equal((TipoEntita.Rettangolo, 4), (dato.Tipo, dato.Id));
         Assert.Equal(vertici, dato.Vertici);
     }
 
@@ -148,7 +148,7 @@ public sealed class EditorControllerCreationTests
         Assert.Equal(vertici, quadrato.Vertici.Select(vertice => new Coordinate2D(vertice.X, vertice.Y)));
 
         var dato = Assert.Single(controller.GetSnapshot().EntitaVisibili);
-        Assert.Equal(("Quadrato", 4), (dato.Tipo, dato.Id));
+        Assert.Equal((TipoEntita.Quadrato, 4), (dato.Tipo, dato.Id));
         Assert.Equal(vertici, dato.Vertici);
     }
 

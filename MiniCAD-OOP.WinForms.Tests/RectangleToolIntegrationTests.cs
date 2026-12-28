@@ -198,7 +198,7 @@ public class RectangleToolIntegrationTests
         Assert.Empty(RilevaCoordinatePreview(tool));
 
         var dato = Assert.Single(controller.GetSnapshot().EntitaVisibili);
-        Assert.Equal((4, "Rettangolo 4", "Rettangolo"), (dato.Id, dato.Nome, dato.Tipo));
+        Assert.Equal((4, "Rettangolo 4", TipoEntita.Rettangolo), (dato.Id, dato.Nome, dato.Tipo));
         Assert.Equal("Principale", dato.NomeLayer);
         Assert.Equal(unchecked((int)0xFF0000FF), dato.ColoreArgb);
         Assert.Equal(verticiAttesi, dato.Vertici);
@@ -286,7 +286,7 @@ public class RectangleToolIntegrationTests
         Assert.Equal(8, punto.Y);
         Assert.Contains("Punto creato.", status);
         var dato = Assert.Single(controller.GetSnapshot().EntitaVisibili);
-        Assert.Equal((0, "Punto 0", "Punto"), (dato.Id, dato.Nome, dato.Tipo));
+        Assert.Equal((0, "Punto 0", TipoEntita.Punto), (dato.Id, dato.Nome, dato.Tipo));
     }
 
     private static void VerificaAnnullamentoERipresaDisegno()

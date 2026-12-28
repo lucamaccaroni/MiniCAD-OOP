@@ -117,7 +117,7 @@ public sealed class EditorControllerSelectionTests
         var snapshot = controller.GetSnapshot();
         Assert.Equal(5, snapshot.IdEntitaSelezionata);
         var dato = Assert.Single(snapshot.EntitaVisibili);
-        Assert.Equal((5, "Punto"), (dato.Id, dato.Tipo));
+        Assert.Equal((5, TipoEntita.Punto), (dato.Id, dato.Tipo));
         Assert.Equal(new[] { new Coordinate2D(4.75, -7.0) }, dato.Vertici);
     }
 
@@ -149,7 +149,7 @@ public sealed class EditorControllerSelectionTests
         });
         Assert.Same(spostata, controller.EntitaSelezionata);
         var dato = Assert.Single(controller.GetSnapshot().EntitaVisibili);
-        Assert.Equal((3, "Linea"), (dato.Id, dato.Tipo));
+        Assert.Equal((3, TipoEntita.Linea), (dato.Id, dato.Tipo));
         Assert.Equal(new[] { new Coordinate2D(2, 0), new Coordinate2D(5, 4) }, dato.Vertici);
     }
 
@@ -453,7 +453,7 @@ public sealed class EditorControllerSelectionTests
         var snapshot = controller.GetSnapshot();
         Assert.Null(snapshot.IdEntitaSelezionata);
         var dato = Assert.Single(snapshot.EntitaVisibili);
-        Assert.Equal((10, "Sostituto", "Punto"), (dato.Id, dato.Nome, dato.Tipo));
+        Assert.Equal((10, "Sostituto", TipoEntita.Punto), (dato.Id, dato.Nome, dato.Tipo));
         Assert.Equal(new[] { new Coordinate2D(4, 5) }, dato.Vertici);
         Assert.Equal(new[] { 10 }, IdUtilizzati(documento));
     }

@@ -9,26 +9,26 @@ public sealed class EditorControllerNotificationTests
     [Fact]
     public void CreazioneGeometrie_EmiteUnSoloStatoCambiatoConSnapshotAggiornato()
     {
-        var casi = new (string Tipo, Func<EditorController, bool> Crea)[]
+        var casi = new (TipoEntita Tipo, Func<EditorController, bool> Crea)[]
         {
-            ("Punto", controller => controller.CreaPunto(new Coordinate2D(1, 2))),
-            ("Linea", controller => controller.CreaLinea(
+            (TipoEntita.Punto, controller => controller.CreaPunto(new Coordinate2D(1, 2))),
+            (TipoEntita.Linea, controller => controller.CreaLinea(
                 new Coordinate2D(0, 0),
                 new Coordinate2D(2, 0))),
-            ("Triangolo", controller => controller.CreaTriangolo(new[]
+            (TipoEntita.Triangolo, controller => controller.CreaTriangolo(new[]
             {
                 new Coordinate2D(0, 0),
                 new Coordinate2D(2, 0),
                 new Coordinate2D(0, 2)
             })),
-            ("Rettangolo", controller => controller.CreaRettangolo(new[]
+            (TipoEntita.Rettangolo, controller => controller.CreaRettangolo(new[]
             {
                 new Coordinate2D(0, 0),
                 new Coordinate2D(4, 0),
                 new Coordinate2D(4, 2),
                 new Coordinate2D(0, 2)
             })),
-            ("Quadrato", controller => controller.CreaQuadrato(new[]
+            (TipoEntita.Quadrato, controller => controller.CreaQuadrato(new[]
             {
                 new Coordinate2D(2, 2),
                 new Coordinate2D(0, 2),

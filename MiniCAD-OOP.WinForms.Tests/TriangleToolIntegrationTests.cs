@@ -174,7 +174,7 @@ public class TriangleToolIntegrationTests
         Assert.Empty(RilevaCoordinatePreview(tool));
 
         var dato = Assert.Single(controller.GetSnapshot().EntitaVisibili);
-        Assert.Equal((3, "Triangolo 3", "Triangolo"), (dato.Id, dato.Nome, dato.Tipo));
+        Assert.Equal((3, "Triangolo 3", TipoEntita.Triangolo), (dato.Id, dato.Nome, dato.Tipo));
         Assert.Equal(
             new[]
             {

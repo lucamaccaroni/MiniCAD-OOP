@@ -63,7 +63,7 @@ public sealed class SelectionTool : IDrawingTool
 
     private double DistanzaQuadrata(EntitaViewData entita, Point posizione)
     {
-        if (entita.Tipo == "Punto")
+        if (entita.Tipo == TipoEntita.Punto)
         {
             if (entita.Vertici.Count == 0)
             {
@@ -76,7 +76,7 @@ public sealed class SelectionTool : IDrawingTool
                 Proietta(punto.X, punto.Y));
         }
 
-        if (entita.Tipo == "Linea")
+        if (entita.Tipo == TipoEntita.Linea)
         {
             if (entita.Vertici.Count < 2)
             {
@@ -91,7 +91,7 @@ public sealed class SelectionTool : IDrawingTool
                 Proietta(fine.X, fine.Y));
         }
 
-        if (entita.Tipo is "Triangolo" or "Rettangolo" or "Quadrato")
+        if (entita.Tipo is TipoEntita.Triangolo or TipoEntita.Rettangolo or TipoEntita.Quadrato)
         {
             return DistanzaContornoQuadrata(posizione, entita.Vertici);
         }

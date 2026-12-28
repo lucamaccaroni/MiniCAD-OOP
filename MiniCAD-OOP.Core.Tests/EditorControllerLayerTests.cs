@@ -286,7 +286,7 @@ public sealed class EditorControllerLayerTests
         Assert.Same(punto, controller.EntitaSelezionata);
         var snapshot = controller.GetSnapshot();
         var dato = Assert.Single(snapshot.EntitaVisibili);
-        Assert.Equal((10, "Punto", "Destinazione"), (dato.Id, dato.Tipo, dato.NomeLayer));
+        Assert.Equal((10, TipoEntita.Punto, "Destinazione"), (dato.Id, dato.Tipo, dato.NomeLayer));
         Assert.Equal(new[] { new Coordinate2D(1.25, -2.5) }, dato.Vertici);
         Assert.Equal(1, modifiche);
         Assert.Equal(1, layerCambiati);
@@ -320,7 +320,7 @@ public sealed class EditorControllerLayerTests
             new Coordinate2D(aggiornata.Fine.X, aggiornata.Fine.Y)
         });
         var dato = Assert.Single(controller.GetSnapshot().EntitaVisibili);
-        Assert.Equal((3, "Linea", "Destinazione"), (dato.Id, dato.Tipo, dato.NomeLayer));
+        Assert.Equal((3, TipoEntita.Linea, "Destinazione"), (dato.Id, dato.Tipo, dato.NomeLayer));
         Assert.Equal(new[] { new Coordinate2D(0, 1), new Coordinate2D(3, 5) }, dato.Vertici);
         Assert.Equal(1, documento.ContaEntita());
     }
@@ -364,7 +364,7 @@ public sealed class EditorControllerLayerTests
             destinazione,
             new[] { 11, 12, 13 },
             new[] { new Coordinate2D(0, 0), new Coordinate2D(4, 0), new Coordinate2D(0, 3) },
-            "Triangolo");
+            TipoEntita.Triangolo);
         VerificaAssegnazioneFigura(
             controller,
             rettangolo,
@@ -378,7 +378,7 @@ public sealed class EditorControllerLayerTests
                 new Coordinate2D(4, 2),
                 new Coordinate2D(0, 2)
             },
-            "Rettangolo");
+            TipoEntita.Rettangolo);
         VerificaAssegnazioneFigura(
             controller,
             quadrato,
@@ -392,7 +392,7 @@ public sealed class EditorControllerLayerTests
                 new Coordinate2D(2, 2),
                 new Coordinate2D(0, 2)
             },
-            "Quadrato");
+            TipoEntita.Quadrato);
 
         Assert.Equal(3, documento.ContaEntita());
         Assert.Equal(new[] { 10, 20, 30 }, documento.Entita.Select(entita => entita.Id));
@@ -591,7 +591,7 @@ public sealed class EditorControllerLayerTests
         Layer destinazione,
         int[] idAttesi,
         Coordinate2D[] coordinateAttese,
-        string tipoAtteso)
+        TipoEntita tipoAtteso)
     {
         Assert.Same(origine, figura.Layer);
         Assert.All(figura.Vertici, vertice => Assert.Same(origine, vertice.Layer));

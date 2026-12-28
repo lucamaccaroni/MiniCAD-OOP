@@ -39,7 +39,14 @@ public sealed class EditorSnapshotTests
         }));
 
         var entita = controller.GetSnapshot().EntitaVisibili;
-        Assert.Equal(new[] { "Punto", "Linea", "Triangolo", "Rettangolo", "Quadrato" },
+        Assert.Equal(new[]
+            {
+                TipoEntita.Punto,
+                TipoEntita.Linea,
+                TipoEntita.Triangolo,
+                TipoEntita.Rettangolo,
+                TipoEntita.Quadrato
+            },
             entita.Select(e => e.Tipo));
         Assert.Equal(new[] { 1, 2, 3, 4, 4 }, entita.Select(e => e.Vertici.Count));
         Assert.Equal(new Coordinate2D(1.25, -2.5), entita[0].Vertici[0]);
@@ -77,7 +84,7 @@ public sealed class EditorSnapshotTests
     public void Snapshot_ECopiaDifensivaNonModificabile()
     {
         var source = new List<Coordinate2D> { new(1, 2) };
-        var data = new EntitaViewData(1, "P", "Punto", 0, "L", source);
+        var data = new EntitaViewData(1, "P", TipoEntita.Punto, 0, "L", source);
         source.Add(new Coordinate2D(3, 4));
         var controller = new EditorController(new DocumentoCAD("Vuoto"));
         var snapshot = controller.GetSnapshot();

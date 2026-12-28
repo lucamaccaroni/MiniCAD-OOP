@@ -1,12 +1,12 @@
 namespace MiniCAD_OOP.Services.Contracts;
 
 /// <summary>
-/// Immutable view data. Tipo is one of: "Punto", "Linea", "Triangolo",
-/// "Rettangolo", or "Quadrato". ColoreArgb uses 0xAARRGGBB.
+/// Immutable view data. Tipo is a <see cref="TipoEntita"/> value.
+/// ColoreArgb uses 0xAARRGGBB.
 /// </summary>
 public sealed record EntitaViewData
 {
-    public EntitaViewData(int id, string nome, string tipo, int coloreArgb,
+    public EntitaViewData(int id, string nome, TipoEntita tipo, int coloreArgb,
         string nomeLayer, IEnumerable<Coordinate2D> vertici)
     {
         ArgumentNullException.ThrowIfNull(vertici);
@@ -20,7 +20,7 @@ public sealed record EntitaViewData
 
     public int Id { get; }
     public string Nome { get; }
-    public string Tipo { get; }
+    public TipoEntita Tipo { get; }
     public int ColoreArgb { get; }
     public string NomeLayer { get; }
     public IReadOnlyList<Coordinate2D> Vertici { get; }
@@ -28,7 +28,7 @@ public sealed record EntitaViewData
     internal static EntitaViewData Crea(
         int id,
         string nome,
-        string tipo,
+        TipoEntita tipo,
         int coloreArgb,
         string nomeLayer,
         IEnumerable<Coordinate2D> vertici) =>

@@ -251,7 +251,7 @@ public class SelectionMoveIntegrationTests
         Assert.NotSame(dtoIniziale.Vertici, anteprima.Vertici);
         Assert.Equal(77, anteprima.Id);
         Assert.Equal("Rettangolo personalizzato", anteprima.Nome);
-        Assert.Equal("Rettangolo", anteprima.Tipo);
+        Assert.Equal(TipoEntita.Rettangolo, anteprima.Tipo);
         Assert.Equal(dtoIniziale.ColoreArgb, anteprima.ColoreArgb);
         Assert.Equal("Layer personalizzato", anteprima.NomeLayer);
         Assert.Equal(
@@ -303,7 +303,7 @@ public class SelectionMoveIntegrationTests
         var entita = new EntitaViewData(
             9,
             "Linea di prova",
-            "Linea",
+            TipoEntita.Linea,
             unchecked((int)0xFFFF0000),
             "Principale",
             new[]
@@ -397,7 +397,7 @@ public class SelectionMoveIntegrationTests
         var entita = new EntitaViewData(
             10,
             "Punto limite",
-            "Punto",
+            TipoEntita.Punto,
             0,
             "Principale",
             new[] { new Coordinate2D(1, 2) });
@@ -468,7 +468,7 @@ public class SelectionMoveIntegrationTests
         var entita = new EntitaViewData(
             8,
             "Punto enorme",
-            "Punto",
+            TipoEntita.Punto,
             0,
             "Principale",
             new[] { new Coordinate2D(double.MaxValue, 0) });
@@ -497,7 +497,7 @@ public class SelectionMoveIntegrationTests
         var entita = new EntitaViewData(
             5,
             "Punto visibile",
-            "Punto",
+            TipoEntita.Punto,
             0,
             "Principale",
             new[] { new Coordinate2D(0, 0) });
@@ -555,7 +555,7 @@ public class SelectionMoveIntegrationTests
         var entita = new EntitaViewData(
             5,
             "Punto da annullare",
-            "Punto",
+            TipoEntita.Punto,
             0,
             "Principale",
             new[] { new Coordinate2D(1, 1) });
@@ -767,7 +767,7 @@ public class SelectionMoveIntegrationTests
         var entita = new EntitaViewData(
             3,
             "Punto fallito",
-            "Punto",
+            TipoEntita.Punto,
             0,
             "Principale",
             new[] { new Coordinate2D(1, 1) });
@@ -807,7 +807,7 @@ public class SelectionMoveIntegrationTests
         var entita = new EntitaViewData(
             4,
             "Punto con eccezione",
-            "Punto",
+            TipoEntita.Punto,
             0,
             "Principale",
             new[] { new Coordinate2D(1, 1) });
@@ -1119,7 +1119,7 @@ public class SelectionMoveIntegrationTests
             new EntitaViewData(
                 7,
                 "Punto limite",
-                "Punto",
+                TipoEntita.Punto,
                 unchecked((int)0xFF0000FF),
                 "Principale",
                 new[] { new Coordinate2D(0, 0) })));
@@ -1150,14 +1150,14 @@ public class SelectionMoveIntegrationTests
             new EntitaViewData(
                 1,
                 "Vecchia",
-                "Punto",
+                TipoEntita.Punto,
                 0,
                 "Principale",
                 new[] { new Coordinate2D(0, 0) }),
             new EntitaViewData(
                 2,
                 "Recente",
-                "Punto",
+                TipoEntita.Punto,
                 0,
                 "Principale",
                 new[] { new Coordinate2D(0, 0) })));
@@ -1177,14 +1177,14 @@ public class SelectionMoveIntegrationTests
             new EntitaViewData(
                 1,
                 "Vicina",
-                "Punto",
+                TipoEntita.Punto,
                 0,
                 "Principale",
                 new[] { new Coordinate2D(0, 0) }),
             new EntitaViewData(
                 2,
                 "Lontana",
-                "Punto",
+                TipoEntita.Punto,
                 0,
                 "Principale",
                 new[] { new Coordinate2D(0, 0.5) })));
@@ -1204,7 +1204,7 @@ public class SelectionMoveIntegrationTests
             new EntitaViewData(
                 1,
                 "Triangolo chiuso",
-                "Triangolo",
+                TipoEntita.Triangolo,
                 0,
                 "Principale",
                 new[]
@@ -1216,7 +1216,7 @@ public class SelectionMoveIntegrationTests
             new EntitaViewData(
                 2,
                 "Rettangolo chiuso",
-                "Rettangolo",
+                TipoEntita.Rettangolo,
                 0,
                 "Principale",
                 new[]
@@ -1229,7 +1229,7 @@ public class SelectionMoveIntegrationTests
             new EntitaViewData(
                 3,
                 "Quadrato chiuso",
-                "Quadrato",
+                TipoEntita.Quadrato,
                 0,
                 "Principale",
                 new[]
@@ -1272,7 +1272,7 @@ public class SelectionMoveIntegrationTests
                 Entita: new EntitaViewData(
                     1,
                     "Punto non finito",
-                    "Punto",
+                    TipoEntita.Punto,
                     0,
                     "Principale",
                     new[] { new Coordinate2D(double.NaN, 0) }),
@@ -1281,7 +1281,7 @@ public class SelectionMoveIntegrationTests
                 Entita: new EntitaViewData(
                     2,
                     "Linea non finita",
-                    "Linea",
+                    TipoEntita.Linea,
                     0,
                     "Principale",
                     new[]
@@ -1294,7 +1294,7 @@ public class SelectionMoveIntegrationTests
                 Entita: new EntitaViewData(
                     3,
                     "Triangolo non finito",
-                    "Triangolo",
+                    TipoEntita.Triangolo,
                     0,
                     "Principale",
                     new[]
@@ -1308,7 +1308,7 @@ public class SelectionMoveIntegrationTests
                 Entita: new EntitaViewData(
                     4,
                     "Rettangolo non finito",
-                    "Rettangolo",
+                    TipoEntita.Rettangolo,
                     0,
                     "Principale",
                     new[]
@@ -1323,7 +1323,7 @@ public class SelectionMoveIntegrationTests
                 Entita: new EntitaViewData(
                     5,
                     "Quadrato non finito",
-                    "Quadrato",
+                    TipoEntita.Quadrato,
                     0,
                     "Principale",
                     new[]
@@ -1353,7 +1353,7 @@ public class SelectionMoveIntegrationTests
             new EntitaViewData(
                 10,
                 "Punto con proiezione non finita",
-                "Punto",
+                TipoEntita.Punto,
                 0,
                 "Principale",
                 new[] { new Coordinate2D(0, 0) })));

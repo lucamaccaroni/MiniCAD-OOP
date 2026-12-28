@@ -65,15 +65,15 @@ public sealed class EditorController : IEditorController
     {
         var (tipo, vertici) = entita switch
         {
-            Punto punto => ("Punto", new[] { new Coordinate2D(punto.X, punto.Y) }),
-            Linea linea => ("Linea", new[]
+            Punto punto => (TipoEntita.Punto, new[] { new Coordinate2D(punto.X, punto.Y) }),
+            Linea linea => (TipoEntita.Linea, new[]
             {
                 new Coordinate2D(linea.Inizio.X, linea.Inizio.Y),
                 new Coordinate2D(linea.Fine.X, linea.Fine.Y)
             }),
-            Triangolo triangolo => ("Triangolo", ConvertiVertici(triangolo.Vertici)),
-            Rettangolo rettangolo => ("Rettangolo", ConvertiVertici(rettangolo.Vertici)),
-            Quadrato quadrato => ("Quadrato", ConvertiVertici(quadrato.Vertici)),
+            Triangolo triangolo => (TipoEntita.Triangolo, ConvertiVertici(triangolo.Vertici)),
+            Rettangolo rettangolo => (TipoEntita.Rettangolo, ConvertiVertici(rettangolo.Vertici)),
+            Quadrato quadrato => (TipoEntita.Quadrato, ConvertiVertici(quadrato.Vertici)),
             _ => throw new InvalidOperationException($"Tipo di entità non supportato: {entita.GetType().Name}.")
         };
 

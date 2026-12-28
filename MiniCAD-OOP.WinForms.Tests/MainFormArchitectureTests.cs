@@ -255,28 +255,28 @@ public class MainFormArchitectureTests
             new EntitaAttesa(
                 1,
                 "Inizio",
-                "Punto",
+                TipoEntita.Punto,
                 unchecked((int)0xFF0000FF),
                 "Principale",
                 new[] { new Coordinate2D(-6, 0) }),
             new EntitaAttesa(
                 2,
                 "Fine",
-                "Punto",
+                TipoEntita.Punto,
                 unchecked((int)0xFF0000FF),
                 "Principale",
                 new[] { new Coordinate2D(-3, 4) }),
             new EntitaAttesa(
                 3,
                 "Riferimento",
-                "Punto",
+                TipoEntita.Punto,
                 unchecked((int)0xFF008000),
                 "Principale",
                 new[] { new Coordinate2D(-4, 1) }),
             new EntitaAttesa(
                 4,
                 "Segmento",
-                "Linea",
+                TipoEntita.Linea,
                 unchecked((int)0xFFFF0000),
                 "Principale",
                 new[]
@@ -287,7 +287,7 @@ public class MainFormArchitectureTests
             new EntitaAttesa(
                 5,
                 "Triangolo",
-                "Triangolo",
+                TipoEntita.Triangolo,
                 unchecked((int)0xFFFFD700),
                 "Figure",
                 new[]
@@ -299,7 +299,7 @@ public class MainFormArchitectureTests
             new EntitaAttesa(
                 6,
                 "Rettangolo",
-                "Rettangolo",
+                TipoEntita.Rettangolo,
                 unchecked((int)0xFF00FFFF),
                 "Figure",
                 new[]
@@ -312,7 +312,7 @@ public class MainFormArchitectureTests
             new EntitaAttesa(
                 7,
                 "Quadrato",
-                "Quadrato",
+                TipoEntita.Quadrato,
                 unchecked((int)0xFFFF00FF),
                 "Figure",
                 new[]
@@ -560,7 +560,7 @@ public class MainFormArchitectureTests
     private sealed record EntitaAttesa(
         int Id,
         string Nome,
-        string Tipo,
+        TipoEntita Tipo,
         int ColoreArgb,
         string NomeLayer,
         Coordinate2D[] Vertici);

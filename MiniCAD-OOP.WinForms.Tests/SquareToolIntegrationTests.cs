@@ -191,7 +191,7 @@ public class SquareToolIntegrationTests
         Assert.Empty(RilevaCoordinatePreview(tool));
 
         var dato = Assert.Single(controller.GetSnapshot().EntitaVisibili);
-        Assert.Equal((4, "Quadrato 4", "Quadrato"), (dato.Id, dato.Nome, dato.Tipo));
+        Assert.Equal((4, "Quadrato 4", TipoEntita.Quadrato), (dato.Id, dato.Nome, dato.Tipo));
         Assert.Equal("Principale", dato.NomeLayer);
         Assert.Equal(unchecked((int)0xFF0000FF), dato.ColoreArgb);
         Assert.Equal(verticiAttesi, dato.Vertici);
@@ -228,7 +228,7 @@ public class SquareToolIntegrationTests
         Assert.Equal("Punto 0", punto.Nome);
         Assert.Contains("Punto creato.", status);
         var dato = Assert.Single(controller.GetSnapshot().EntitaVisibili);
-        Assert.Equal((0, "Punto 0", "Punto"), (dato.Id, dato.Nome, dato.Tipo));
+        Assert.Equal((0, "Punto 0", TipoEntita.Punto), (dato.Id, dato.Nome, dato.Tipo));
     }
 
     private static void VerificaQuattroVersiTrascinamento()

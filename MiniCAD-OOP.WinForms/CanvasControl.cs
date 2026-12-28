@@ -341,7 +341,7 @@ public sealed class CanvasControl : Control
         var colore = DrawingColor.FromArgb(entita.ColoreArgb);
         try
         {
-            if (entita.Tipo == "Punto")
+            if (entita.Tipo == TipoEntita.Punto)
             {
                 if (entita.Vertici.Count < 1
                     || !ProvaProietta(entita.Vertici[0], out var centro))
@@ -354,7 +354,7 @@ public sealed class CanvasControl : Control
                 return;
             }
 
-            if (entita.Tipo == "Linea")
+            if (entita.Tipo == TipoEntita.Linea)
             {
                 if (entita.Vertici.Count < 2
                     || !ProvaProietta(entita.Vertici[0], out var inizio)
@@ -368,7 +368,7 @@ public sealed class CanvasControl : Control
                 return;
             }
 
-            if (entita.Tipo is "Triangolo" or "Rettangolo" or "Quadrato")
+            if (entita.Tipo is TipoEntita.Triangolo or TipoEntita.Rettangolo or TipoEntita.Quadrato)
             {
                 if (!ProvaProiettaPoligono(entita, out var vertici))
                 {
@@ -411,7 +411,7 @@ public sealed class CanvasControl : Control
         {
             using var penna = new Pen(DrawingColor.DodgerBlue, 3);
 
-            if (entita.Tipo == "Punto")
+            if (entita.Tipo == TipoEntita.Punto)
             {
                 if (entita.Vertici.Count < 1
                     || !ProvaProietta(entita.Vertici[0], out var centro))
@@ -428,7 +428,7 @@ public sealed class CanvasControl : Control
                 return;
             }
 
-            if (entita.Tipo == "Linea")
+            if (entita.Tipo == TipoEntita.Linea)
             {
                 if (entita.Vertici.Count < 2
                     || !ProvaProietta(entita.Vertici[0], out var inizio)
@@ -441,7 +441,7 @@ public sealed class CanvasControl : Control
                 return;
             }
 
-            if (entita.Tipo is "Triangolo" or "Rettangolo" or "Quadrato")
+            if (entita.Tipo is TipoEntita.Triangolo or TipoEntita.Rettangolo or TipoEntita.Quadrato)
             {
                 if (!ProvaProiettaPoligono(entita, out var vertici))
                 {

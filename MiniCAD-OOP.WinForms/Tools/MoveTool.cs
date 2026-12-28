@@ -203,7 +203,7 @@ public sealed class MoveTool :
             DashStyle = DashStyle.Dash
         };
 
-        if (anteprima.Tipo == "Punto")
+        if (anteprima.Tipo == TipoEntita.Punto)
         {
             var centro = Proietta(anteprima.Vertici[0], worldToScreen);
             using var pennello = new SolidBrush(colore);
@@ -211,7 +211,7 @@ public sealed class MoveTool :
             return;
         }
 
-        if (anteprima.Tipo == "Linea")
+        if (anteprima.Tipo == TipoEntita.Linea)
         {
             if (anteprima.Vertici.Count < 2)
             {
@@ -225,7 +225,7 @@ public sealed class MoveTool :
             return;
         }
 
-        if (anteprima.Tipo is "Triangolo" or "Rettangolo" or "Quadrato")
+        if (anteprima.Tipo is TipoEntita.Triangolo or TipoEntita.Rettangolo or TipoEntita.Quadrato)
         {
             var vertici = anteprima.Vertici
                 .Select(vertice => Proietta(vertice, worldToScreen))
