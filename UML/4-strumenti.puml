@@ -1,5 +1,11 @@
 @startuml 4-strumenti
 !include stile.iuml
+left to right direction
+skinparam nodesep 14
+skinparam ranksep 30
+skinparam defaultFontSize 16
+skinparam classFontSize 16
+skinparam classAttributeFontSize 16
 class CanvasControl {
   - strumentoAttivo : IDrawingTool
   + UsaStrumento(strumento)
@@ -32,8 +38,9 @@ SquareTool ..|> IPreviewDrawingTool
 MoveTool ..|> IPreviewDrawingTool
 MoveTool ..|> IMouseUpDrawingTool
 MoveTool ..|> IMouseCaptureDrawingTool
-note bottom of IDrawingTool
-  Ogni strumento riceve IEditorController
+note top of IDrawingTool
+  Ogni strumento riceve
+  IEditorController
   dal costruttore.
 end note
 @enduml

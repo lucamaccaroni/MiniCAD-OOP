@@ -1,5 +1,8 @@
 @startuml 2-dominio
 !include stile.iuml
+skinparam nodesep 25
+skinparam ranksep 45
+skinparam defaultFontSize 15
 class Documento
 class Layer {
   nome
