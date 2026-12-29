@@ -1,0 +1,40 @@
+@startuml 2-dominio
+!include stile.iuml
+class Documento
+class Layer {
+  nome
+  visibile
+}
+abstract class "Entità geometrica" as En {
+  nome
+  trasla()
+}
+class Punto {
+  x
+  y
+}
+class Linea {
+  lunghezza()
+}
+abstract class "Figura geometrica" as F {
+  area()
+  perimetro()
+}
+class Triangolo
+class Rettangolo
+class Quadrato
+enum Colore
+Documento "1" o-- "*" Layer
+Documento "1" o-- "*" En
+En "*" --> "1" Layer : appartiene a
+En "*" --> "1" Colore : ha
+Layer "*" --> "0..1" Colore : impone
+En <|-- Punto
+En <|-- Linea
+En <|-- F
+F <|-- Triangolo
+F <|-- Rettangolo
+F <|-- Quadrato
+Linea "*" --> "2" Punto : estremi
+F "*" --> "3..4" Punto : vertici ordinati
+@enduml

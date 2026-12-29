@@ -1,0 +1,38 @@
+@startuml 1-casi-uso
+!include stile.iuml
+left to right direction
+actor Utente
+rectangle MiniCAD {
+  usecase "Disegnare un'entità" as D
+  usecase "Disegnare un punto" as P
+  usecase "Disegnare una linea" as L
+  usecase "Disegnare un triangolo" as T
+  usecase "Disegnare un rettangolo" as R
+  usecase "Disegnare un quadrato" as Q
+  usecase "Annullare l'operazione\nin corso" as A
+  usecase "Selezionare un'entità" as S
+  usecase "Spostare la selezione" as M
+  usecase "Eliminare la selezione" as E
+  usecase "Creare un layer" as CL
+  usecase "Scegliere il layer corrente" as LC
+  usecase "Mostrare o nascondere\nun layer" as V
+  usecase "Cambiare il colore\ndi un layer" as C
+  usecase "Assegnare la selezione\nal layer corrente" as AS
+}
+Utente -- D
+Utente -- S
+Utente -- M
+Utente -- E
+Utente -- CL
+Utente -- LC
+Utente -- V
+Utente -- C
+Utente -- AS
+D <|-- P
+D <|-- L
+D <|-- T
+D <|-- R
+D <|-- Q
+A .> D : <<extend>>
+A .> M : <<extend>>
+@enduml

@@ -1,0 +1,28 @@
+@startuml 5-template-method
+!include stile.iuml
+abstract class EntitaGeometrica {
+  {abstract} + CopiaTraslata(dx, dy)
+}
+abstract class FiguraGeometrica {
+  + CopiaTraslata(dx, dy)
+  {abstract} # CreaCopiaTraslata(vertici)
+}
+class Triangolo {
+  # CreaCopiaTraslata(vertici)
+}
+class Rettangolo {
+  # CreaCopiaTraslata(vertici)
+}
+class Quadrato {
+  # CreaCopiaTraslata(vertici)
+}
+EntitaGeometrica <|-- FiguraGeometrica
+FiguraGeometrica <|-- Triangolo
+FiguraGeometrica <|-- Rettangolo
+FiguraGeometrica <|-- Quadrato
+note right of FiguraGeometrica
+  **CopiaTraslata** è il metodo template:
+  valida il delta, trasla i vertici
+  e chiama CreaCopiaTraslata.
+end note
+@enduml

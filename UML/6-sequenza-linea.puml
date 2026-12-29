@@ -1,0 +1,17 @@
+@startuml 6-sequenza-linea
+!include stile.iuml
+actor Utente
+participant CanvasControl as C
+participant LineTool as T
+participant EditorController as E
+participant DocumentoCAD as D
+participant "BarraLayer, MainForm" as V
+Utente -> C : secondo clic
+C -> T : OnMouseDown(posizione)
+T -> E : CreaLinea(inizio, fine)
+E -> D : AggiungiEntita(linea)
+E -> C : StatoCambiato(snapshot)
+E -> V : StatoCambiato(snapshot)
+E --> T : true
+C -> C : Invalidate() e ridisegno
+@enduml

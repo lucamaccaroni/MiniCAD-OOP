@@ -1,0 +1,6 @@
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam dpi 160
+hide empty members

@@ -1,0 +1,39 @@
+@startuml 4-strumenti
+!include stile.iuml
+class CanvasControl {
+  - strumentoAttivo : IDrawingTool
+  + UsaStrumento(strumento)
+  + AnnullaOperazione()
+}
+interface IDrawingTool {
+  OnMouseDown(posizione)
+  OnMouseMove(posizione)
+  DrawPreview(graphics, worldToScreen)
+  Cancel()
+}
+interface IPreviewDrawingTool {
+  EntitaAnteprima
+  <<event>> PreviewChanged
+}
+interface IMouseUpDrawingTool
+interface IMouseCaptureDrawingTool
+CanvasControl o--> "0..1" IDrawingTool
+IDrawingTool <|.. PointTool
+IDrawingTool <|.. LineTool
+IDrawingTool <|.. TriangleTool
+IDrawingTool <|.. RectangleTool
+IDrawingTool <|.. SquareTool
+IDrawingTool <|.. SelectionTool
+IDrawingTool <|.. MoveTool
+LineTool ..|> IPreviewDrawingTool
+TriangleTool ..|> IPreviewDrawingTool
+RectangleTool ..|> IPreviewDrawingTool
+SquareTool ..|> IPreviewDrawingTool
+MoveTool ..|> IPreviewDrawingTool
+MoveTool ..|> IMouseUpDrawingTool
+MoveTool ..|> IMouseCaptureDrawingTool
+note bottom of IDrawingTool
+  Ogni strumento riceve IEditorController
+  dal costruttore.
+end note
+@enduml

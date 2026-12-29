@@ -1,0 +1,44 @@
+@startuml 3-architettura
+!include stile.iuml
+package "View (WinForms)" {
+  class MainForm
+  class CanvasControl
+  class BarraLayer
+  interface IDrawingTool
+}
+package "Controller (Services)" {
+  interface IEditorController {
+    + GetSnapshot() : EditorSnapshot
+    + Crea...() : bool
+    + SelezionaPerId() : bool
+    + SpostaSelezionata() : bool
+    + EliminaSelezionata() : bool
+    + ...Layer...() : bool
+    <<event>> StatoCambiato
+    <<event>> Messaggio
+  }
+  class EditorController
+  class EditorSnapshot <<DTO>>
+  class EntitaViewData <<DTO>>
+  class LayerViewData <<DTO>>
+}
+package "Model (Models, Services)" {
+  class DocumentoCAD
+  abstract class EntitaGeometrica
+  class Layer
+}
+MainForm *-- CanvasControl
+MainForm *-- BarraLayer
+CanvasControl --> IDrawingTool : strumento attivo
+MainForm --> IEditorController
+CanvasControl --> IEditorController
+BarraLayer --> IEditorController
+IDrawingTool ..> IEditorController : richieste
+IEditorController <|.. EditorController
+IEditorController ..> EditorSnapshot : pubblica
+EditorSnapshot *-- EntitaViewData
+EditorSnapshot *-- LayerViewData
+EditorController --> DocumentoCAD
+DocumentoCAD o-- EntitaGeometrica
+DocumentoCAD o-- Layer
+@enduml
