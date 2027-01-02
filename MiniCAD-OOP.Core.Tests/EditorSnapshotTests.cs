@@ -54,6 +54,9 @@ public sealed class EditorSnapshotTests
         Assert.Equal(new Coordinate2D(0, 3), entita[2].Vertici[2]);
         Assert.Equal(new Coordinate2D(0, 2), entita[3].Vertici[3]);
         Assert.Equal(new Coordinate2D(0, 2), entita[4].Vertici[3]);
+        Assert.Equal(new double?[] { null, null, 6, 8, 4 }, entita.Select(e => e.Area));
+        Assert.Equal(new double?[] { null, null, 12, 12, 8 }, entita.Select(e => e.Perimetro));
+        Assert.Equal(new double?[] { null, Math.Sqrt(8), null, null, null }, entita.Select(e => e.Lunghezza));
     }
 
     [Fact]

@@ -25,6 +25,13 @@ public sealed record EntitaViewData
     public string NomeLayer { get; }
     public IReadOnlyList<Coordinate2D> Vertici { get; }
 
+    // Valorizzate solo per le figure: punto e linea non hanno area né perimetro
+    public double? Area { get; init; }
+    public double? Perimetro { get; init; }
+
+    // Valorizzata solo per la linea
+    public double? Lunghezza { get; init; }
+
     internal static EntitaViewData Crea(
         int id,
         string nome,

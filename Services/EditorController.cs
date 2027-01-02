@@ -77,13 +77,20 @@ public sealed class EditorController : IEditorController
             _ => throw new InvalidOperationException($"Tipo di entità non supportato: {entita.GetType().Name}.")
         };
 
+        var figura = entita as FiguraGeometrica;
+
         return EntitaViewData.Crea(
             entita.Id,
             entita.Nome,
             tipo,
             ConvertiColore(entita.ColoreVisualizzato),
             entita.Layer.Nome,
-            vertici);
+            vertici) with
+        {
+            Area = figura?.Area(),
+            Perimetro = figura?.Perimetro(),
+            Lunghezza = (entita as Linea)?.Lunghezza()
+        };
     }
 
     private static Coordinate2D[] ConvertiVertici(IEnumerable<Punto> vertici) =>

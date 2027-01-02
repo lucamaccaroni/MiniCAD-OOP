@@ -89,6 +89,30 @@ public class MainFormArchitectureTests
     }
 
     [Fact]
+    public void MainForm_MostraLeMisureDellEntitaSelezionata()
+    {
+        EseguiSuSta(() =>
+        {
+            var controller = CreaControllerDimostrativo();
+            using var form = CreaMainForm(controller);
+            var metriche = LeggiCampo<ToolStripStatusLabel>(form, "metricheLabel");
+            Assert.Equal(string.Empty, metriche.Text);
+
+            controller.SelezionaPerId(6);
+            Assert.Equal("Area: 18   Perimetro: 18", metriche.Text);
+
+            controller.SelezionaPerId(4);
+            Assert.Equal("Lunghezza: 5", metriche.Text);
+
+            controller.SelezionaPerId(1);
+            Assert.Equal(string.Empty, metriche.Text);
+
+            controller.SelezionaPerId(null);
+            Assert.Equal(string.Empty, metriche.Text);
+        });
+    }
+
+    [Fact]
     public void MainForm_PulsantiCreazioneSeguonoVisibilitaLayerCorrente()
     {
         EseguiSuSta(() =>

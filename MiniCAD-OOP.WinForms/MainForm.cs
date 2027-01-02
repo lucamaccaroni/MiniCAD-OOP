@@ -18,6 +18,7 @@ internal sealed class MainForm : Form
     private readonly ToolStripButton eliminaButton;
     private readonly ToolStripButton[] pulsantiCreazione;
     private readonly ToolStripStatusLabel statoLabel;
+    private readonly ToolStripStatusLabel metricheLabel;
     private readonly PointTool strumentoPunto;
     private readonly LineTool strumentoLinea;
     private readonly RectangleTool strumentoRettangolo;
@@ -42,6 +43,7 @@ internal sealed class MainForm : Form
         strumentoTriangolo = new TriangleTool(controller);
 
         statoLabel = new ToolStripStatusLabel("Pronto.");
+        metricheLabel = new ToolStripStatusLabel();
         canvas = new CanvasControl(controller);
         canvas.StatusChanged += messaggio => statoLabel.Text = messaggio;
         strumentoSelezione = new SelectionTool(
@@ -96,6 +98,7 @@ internal sealed class MainForm : Form
 
         var barraStato = new StatusStrip { Dock = DockStyle.Bottom };
         barraStato.Items.Add(statoLabel);
+        barraStato.Items.Add(metricheLabel);
 
         Controls.Add(canvas);
         Controls.Add(barraStato);
@@ -155,6 +158,7 @@ internal sealed class MainForm : Form
         var haSelezione = snapshot.IdEntitaSelezionata != null;
         eliminaButton.Enabled = haSelezione;
         spostaButton.Enabled = haSelezione;
+        metricheLabel.Text = TestoMetriche(snapshot);
 
         var layerVisibile = LayerCorrenteVisibile(snapshot);
         foreach (var pulsante in pulsantiCreazione)
@@ -166,6 +170,20 @@ internal sealed class MainForm : Form
         {
             AttivaStrumentoSelezione();
         }
+    }
+
+    private static string TestoMetriche(EditorSnapshot snapshot)
+    {
+        var selezionata = snapshot.EntitaVisibili
+            .FirstOrDefault(entita => entita.Id == snapshot.IdEntitaSelezionata);
+
+        return selezionata switch
+        {
+            { Area: { } area, Perimetro: { } perimetro } =>
+                $"Area: {area:0.##}   Perimetro: {perimetro:0.##}",
+            { Lunghezza: { } lunghezza } => $"Lunghezza: {lunghezza:0.##}",
+            _ => string.Empty
+        };
     }
 
     private static bool LayerCorrenteVisibile(EditorSnapshot snapshot)
